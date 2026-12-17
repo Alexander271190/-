@@ -1,0 +1,7 @@
+mysqldata/
+data/
+.env
+node_modules/
+frontend/uploads/*
+!frontend/uploads/.gitkeep
+*.log
