@@ -2,7 +2,11 @@ const express = require('express');
 const db = require('../db');
 const { getAllSettings } = require('../utils/settings-cache');
 const r = express.Router();
-const sp = s => { try { return JSON.parse(s || '[]'); } catch { return []; } };
+const sp = s => {
+  if (Array.isArray(s)) return s;
+  if (s && typeof s === 'object') return s;
+  try { return JSON.parse(s || '[]'); } catch { return []; }
+};
 
 r.get('/', async (req, res) => {
   const [settings, cats, prods, slides] = await Promise.all([
