@@ -1,0 +1,9 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text-main);background:var(--bg-body);line-height:1.45;font-size:15px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.container{max-width:var(--container);margin:0 auto;padding:0 18px}
+.hide-card-specs .product-specs{display:none}
+.hide-card-badges .badge-stock,.hide-card-badges .badge-request{display:none}
+.no-hover-lift .product-card:hover{transform:none}
