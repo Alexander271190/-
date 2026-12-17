@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ООО «ТехТекстиль» — Текстиль и хозтовары оптом и в розницу | Красноярск</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="topbar" id="siteTopbar"><div class="container topbar-inner">
+    <div class="topbar-left"><span id="tbAddress"></span><span id="tbHours"></span><span class="topbar-badge" id="tbVat"></span></div>
+    <div class="topbar-right"><a href="#" id="tbEmail"></a><a href="#" id="tbPriceLink" onclick="downloadPriceList(event)" style="color:#fff;font-weight:600;"></a>
+      <div id="authArea" style="display:flex;align-items:center;gap:12px;"></div></div>
+  </div></div>
+
+  <div class="rate-notice" id="siteRateNotice"><div class="container"><div id="rnHtml"></div><span id="rnRight"></span></div></div>
+
+  <header class="header" id="siteHeader"><div class="container header-inner">
+    <a href="#" class="logo" onclick="resetCatalog(event)">
+      <svg class="logo-icon" viewBox="0 0 64 64" fill="none">
+        <path d="M32 54c-8 0-15-4-19-10 3-2 8-3 12-2 2-5 4-14 7-14s5 9 7 14c4-1 9 0 12 2-4 6-11 10-19 10z" fill="#43a047"/>
+        <path d="M22 32c-5-3-7-9-4-14 2-4 7-5 11-3 1-5 6-8 11-6 5 2 7 8 5 13 4 1 7 5 6 10-1 4-5 7-10 7-3 0-6-1-8-3-2 2-5 3-8 3-5 0-9-4-9-9 0-2 1-4 3-5 1 2 2 5 3 7z" fill="#66bb6a" stroke="#2d6a4f" stroke-width="2.2"/>
+      </svg>
+      <div class="logo-text"><strong id="headerBrand"></strong><span id="headerDomain"></span></div>
+    </a>
+    <button class="catalog-btn" onclick="scrollToCatalog()">☰ Каталог (<span id="catalogBtnCount">0</span>)</button>
+    <div class="search-box"><input type="text" id="searchInput" placeholder="Поиск: брезент, вафельное полотно..." oninput="applyFilters()" /><span class="search-ic">🔍</span></div>
+    <div class="header-contacts"><a href="#" id="headerPhone" class="phone"></a><small id="headerPhoneSub"></small></div>
+    <button class="cart-btn" onclick="openCart()">🛒 Заявка <span class="cart-count" id="cartCount">0</span></button>
+  </div></header>
+
+  <nav class="subnav" id="siteSubnav"><div class="container subnav-inner">
+    <a href="#catalog" onclick="resetCatalog(event)" class="active">Каталог товаров</a>
+    <a href="#b2bStrip">Оптовым покупателям</a>
+    <a href="#" onclick="downloadPriceList(event)" class="hl">Прайс-лист</a>
+    <a href="#b2bStrip">Условия доставки</a>
+    <a href="#b2bStrip">Оплата и НДС</a>
+    <a href="#siteFooter">О компании</a>
+  </div></nav>
+
+  <section class="top-slider-wrap" id="topSliderWrap"><div class="top-slider" id="topSlider">
+    <div class="slider-track" id="sliderTrack"></div>
+    <div id="sliderArrows"></div>
+    <div class="slider-dots" id="sliderDots"></div>
+  </div></section>
+
+  <section class="hero" id="heroSection"><div class="container hero-grid">
+    <div>
+      <div class="hero-tag" id="heroTag"></div>
+      <h1 id="heroTitle"></h1>
+      <p id="heroSubtitle"></p>
+      <div class="hero-features" id="heroFeatures"></div>
+      <div class="hero-actions"><a href="#catalog" class="btn-white" id="heroBtn1"></a><button class="btn-outline-white" onclick="downloadPriceList(event)" id="heroBtn2"></button></div>
+    </div>
+    <div class="rfq-mini" id="rfqBox">
+      <h3 id="rfqTitle"></h3><p id="rfqSubtitle"></p>
+      <form class="rfq-mini-form" onsubmit="submitQuickRfq(event)">
+        <input type="text" placeholder="Название организации / ИНН" required />
+        <input type="text" placeholder="Телефон или e-mail" required />
+        <select id="rfqOptions"></select>
+        <button type="submit" class="btn-accent full">Запросить цены</button>
+      </form>
+    </div>
+  </div></section>
+
+  <section class="container" id="recommendedSection" style="margin-bottom:26px;">
+    <div class="rec-head"><h2 id="recTitle">Рекомендуем</h2><span>Популярные позиции</span></div>
+    <div class="recommended-grid" id="recommendedGrid"></div>
+  </section>
+
+  <main class="container" id="catalog"><div class="catalog-layout">
+    <aside class="sidebar">
+      <div class="cat-box"><div class="cat-box-header"><strong>Категории</strong><span id="totalCatCounter"></span></div><ul class="cat-list" id="categoryList"></ul></div>
+      <div class="sidebar-card" id="sidebarCard"><h4>Нужен подбор по ГОСТ / ТУ?</h4><p>Поможем подобрать плотность и ширину рулона.</p><a href="tel:+73912131826" class="btn-sm-green" id="sidebarPhone">📞 +7 (391) 213-18-26</a></div>
+    </aside>
+    <section>
+      <div class="content-header">
+        <div class="breadcrumbs"><a href="#" onclick="resetCatalog(event)">Главная</a> › <a href="#" onclick="resetCatalog(event)">Каталог</a> <span id="activeCrumb">› Все категории</span></div>
+        <div class="content-title-row"><h2 id="catalogTitle">Каталог товаров</h2><span style="font-size:13px;color:var(--text-muted);">Цены с НДС</span></div>
+        <div class="toolbar">
+          <label>Сортировка:<select id="sortSelect" onchange="applyFilters()"><option value="default">По умолчанию</option><option value="price-asc">Цена ↑</option><option value="price-desc">Цена ↓</option><option value="name">Название (А–Я)</option></select></label>
+          <label class="checkbox-pill"><input type="checkbox" id="inStockOnly" onchange="applyFilters()" /> Только в наличии</label>
+          <label class="checkbox-pill"><input type="checkbox" id="hideRequestOnly" onchange="applyFilters()" /> С известной ценой</label>
+          <div class="view-toggle"><button id="gridBtn" class="active" onclick="setView('grid')">▦</button><button id="listBtn" onclick="setView('list')">☰</button></div>
+        </div>
+      </div>
+      <div class="products-grid" id="productsGrid"></div>
+    </section>
+  </div></main>
+
+  <section class="b2b-strip" id="b2bStrip"><div class="container b2b-grid" id="b2bGrid"></div></section>
+
+  <footer class="footer" id="siteFooter"><div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="logo"><strong id="footerBrand"></strong><span id="footerDomain"></span></div>
+        <div class="footer-requisites" id="footerRequisites"></div>
+      </div>
+      <div><h5>Компания</h5><ul><li><a href="#">О компании</a></li><li><a href="#" onclick="downloadPriceList(event)">Прайс-лист</a></li><li><a href="#" onclick="openCart();return false;">Оформить заявку</a></li><li><a href="#" onclick="openAdmin();return false;">Панель управления</a></li></ul></div>
+      <div><h5>Условия</h5><ul><li><a href="#b2bStrip">Доставка</a></li><li><a href="#b2bStrip">Оплата</a></li><li><a href="#">Договор оферты</a></li></ul></div>
+      <div><h5>Контакты</h5><ul id="footerContacts"></ul></div>
+    </div>
+    <div class="footer-bottom"><span id="footerBottomLeft"></span><span id="footerBottomRight"></span></div>
+  </div></footer>
+
+  <div class="modal-overlay" id="productModalOverlay" onclick="if(event.target===this)closeProductModal()"><div class="modal" id="productModalContent"></div></div>
+
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeCart()"></div>
+  <aside class="drawer" id="cartDrawer">
+    <div class="drawer-header"><div><strong style="font-size:16px;">Заявка / Корзина</strong><div style="font-size:12px;opacity:.8;">Опт и розница • С НДС</div></div><button onclick="closeCart()" style="background:none;border:none;color:#fff;font-size:22px;">×</button></div>
+    <div class="drawer-body" id="cartBody"></div><div class="drawer-footer" id="cartFooter"></div>
+  </aside>
+
+  <div class="maintenance-overlay" id="maintenanceOverlay"><div class="maintenance-box">
+    <h2 id="maintTitle"></h2><p id="maintText"></p>
+    <p><a id="maintPhone" class="btn-card-primary" style="display:inline-block;padding:10px 18px;flex:none;text-decoration:none;"></a></p>
+    <p style="margin-top:14px;"><button class="btn-admin-outline" onclick="openLoginModal()">Вход для сотрудников</button></p>
+  </div></div>
+
+  <div class="admin-overlay" id="adminOverlay"><div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand"><div class="admin-logo">TT</div><div><strong>Панель управления</strong><div style="font-size:12px;opacity:.8;" id="adminSiteName"></div></div></div>
+      <div class="admin-user"><span class="role-badge" id="adminRoleBadge"></span><span id="adminUserName"></span><button class="btn-admin-ghost" onclick="closeAdmin()">На сайт</button><button class="btn-admin-ghost" onclick="logout()">Выйти</button></div>
+    </header>
+    <div class="admin-main"><nav class="admin-nav" id="adminNav"></nav><section class="admin-content" id="adminContent"></section></div>
+  </div></div>
+
+  <div class="admin-modal-overlay" id="adminModalOverlay" onclick="if(event.target===this)closeAdminModal()"><div class="admin-modal" id="adminModalBox"></div></div>
+
+  <div id="analyticsContainer" style="display:none;"></div>
+  <div class="toast" id="toast"></div>
+
+  <script defer src="js/00-constants.js"></script>
+  <script defer src="js/01-config.js"></script>
+  <script defer src="js/02-utils.js"></script>
+  <script defer src="js/03-api.js"></script>
+  <script defer src="js/04-state.js"></script>
+  <script defer src="js/05-auth.js"></script>
+  <script defer src="js/06-render-site.js"></script>
+  <script defer src="js/07-slider.js"></script>
+  <script defer src="js/08-catalog.js"></script>
+  <script defer src="js/09-admin-core.js"></script>
+  <script defer src="js/10-admin-products.js"></script>
+  <script defer src="js/11-admin-content.js"></script>
+  <script defer src="js/12-admin-super.js"></script>
+  <script defer src="js/13-init.js"></script>
+</body>
+</html>
