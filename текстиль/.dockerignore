@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+mysqldata
+data
+frontend/uploads
+nginx/certs
+*.md
+*.log
+.vscode
+.idea
+.DS_Store
+Thumbs.db
