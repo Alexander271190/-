@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ООО «ТехТекстиль» — Текстиль и хозтовары оптом и в розницу | Красноярск</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/png" href="/images/favicon.png?v=1" />
+  <link rel="apple-touch-icon" href="/images/logo-icon.png?v=1" />
 </head>
 <body>
 
@@ -18,12 +20,12 @@
 
   <header class="header" id="siteHeader"><div class="container header-inner">
     <a href="#" class="logo" onclick="resetCatalog(event)">
-      <svg class="logo-icon" viewBox="0 0 64 64" fill="none">
-        <path d="M32 54c-8 0-15-4-19-10 3-2 8-3 12-2 2-5 4-14 7-14s5 9 7 14c4-1 9 0 12 2-4 6-11 10-19 10z" fill="#43a047"/>
-        <path d="M22 32c-5-3-7-9-4-14 2-4 7-5 11-3 1-5 6-8 11-6 5 2 7 8 5 13 4 1 7 5 6 10-1 4-5 7-10 7-3 0-6-1-8-3-2 2-5 3-8 3-5 0-9-4-9-9 0-2 1-4 3-5 1 2 2 5 3 7z" fill="#66bb6a" stroke="#2d6a4f" stroke-width="2.2"/>
-      </svg>
-      <div class="logo-text"><strong id="headerBrand"></strong><span id="headerDomain"></span></div>
-    </a>
+      <img src="/images/logo-icon.png" class="logo-icon" alt="ООО «ТехТекстиль»" />
+     <div class="logo-text">
+       <strong id="headerBrand"></strong>
+       <span id="headerDomain"></span>
+     </div>
+  </a>
     <button class="catalog-btn" onclick="scrollToCatalog()">☰ Каталог (<span id="catalogBtnCount">0</span>)</button>
     <div class="search-box"><input type="text" id="searchInput" placeholder="Поиск: брезент, вафельное полотно..." oninput="applyFilters()" /><span class="search-ic">🔍</span></div>
     <div class="header-contacts"><a href="#" id="headerPhone" class="phone"></a><small id="headerPhoneSub"></small></div>
@@ -93,8 +95,14 @@
 
   <footer class="footer" id="siteFooter"><div class="container">
     <div class="footer-grid">
-      <div>
-        <div class="logo"><strong id="footerBrand"></strong><span id="footerDomain"></span></div>
+            <div>
+        <div class="logo">
+          <img src="/images/logo-icon.png" class="logo-icon" alt="ООО «ТехТекстиль»" />
+          <div class="logo-text">
+            <strong id="footerBrand"></strong>
+            <span id="footerDomain"></span>
+          </div>
+        </div>
         <div class="footer-requisites" id="footerRequisites"></div>
       </div>
       <div><h5>Компания</h5><ul><li><a href="#">О компании</a></li><li><a href="#" onclick="downloadPriceList(event)">Прайс-лист</a></li><li><a href="#" onclick="openCart();return false;">Оформить заявку</a></li><li><a href="#" onclick="openAdmin();return false;">Панель управления</a></li></ul></div>
@@ -112,7 +120,8 @@
     <div class="drawer-body" id="cartBody"></div><div class="drawer-footer" id="cartFooter"></div>
   </aside>
 
-  <div class="maintenance-overlay" id="maintenanceOverlay"><div class="maintenance-box">
+ <div class="maintenance-overlay" id="maintenanceOverlay"><div class="maintenance-box">
+    <img src="/images/logo-icon.png" class="logo-icon" style="margin:0 auto 8px;" alt="ООО «ТехТекстиль»" />
     <h2 id="maintTitle"></h2><p id="maintText"></p>
     <p><a id="maintPhone" class="btn-card-primary" style="display:inline-block;padding:10px 18px;flex:none;text-decoration:none;"></a></p>
     <p style="margin-top:14px;"><button class="btn-admin-outline" onclick="openLoginModal()">Вход для сотрудников</button></p>
@@ -120,7 +129,10 @@
 
   <div class="admin-overlay" id="adminOverlay"><div class="admin-shell">
     <header class="admin-topbar">
-      <div class="admin-brand"><div class="admin-logo">TT</div><div><strong>Панель управления</strong><div style="font-size:12px;opacity:.8;" id="adminSiteName"></div></div></div>
+      <div class="admin-brand">
+        <div class="admin-logo"><img src="/images/logo-icon.png" alt="" style="width:26px;height:26px;object-fit:contain;display:block;" /></div>
+        <div><strong>Панель управления</strong><div style="font-size:12px;opacity:.8;" id="adminSiteName"></div></div>
+      </div>
       <div class="admin-user"><span class="role-badge" id="adminRoleBadge"></span><span id="adminUserName"></span><button class="btn-admin-ghost" onclick="closeAdmin()">На сайт</button><button class="btn-admin-ghost" onclick="logout()">Выйти</button></div>
     </header>
     <div class="admin-main"><nav class="admin-nav" id="adminNav"></nav><section class="admin-content" id="adminContent"></section></div>
