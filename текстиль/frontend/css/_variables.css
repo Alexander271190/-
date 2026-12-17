@@ -1,0 +1,10 @@
+:root {
+  --green-900:#1b4332; --green-800:#2d6a4f; --green-700:#388e3c; --green-600:#43a047;
+  --green-100:#e8f5e9; --green-50:#f2f8f3; --accent:#f59e0b;
+  --text-main:#18211d; --text-muted:#5a6760; --bg-body:#f4f6f5; --bg-card:#fff;
+  --border:#dfe6e2; --danger:#c62828; --danger-bg:#fdecea;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:14px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.05); --shadow-md:0 6px 20px rgba(27,67,50,.08); --shadow-lg:0 16px 40px rgba(15,35,25,.18);
+  --container:1340px; --card-cols:3; --card-thumb-h:175px;
+  --card-bg:#fff; --card-border:#dfe6e2; --card-price-color:#1b4332; --card-radius:14px; --slider-height:320px;
+}
