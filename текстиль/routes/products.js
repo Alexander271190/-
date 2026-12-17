@@ -6,6 +6,12 @@ const { withTransaction } = require('../utils/db-helper');
 const r = express.Router();
 r.use(authenticate);
 
+const sp = s => {
+  if (Array.isArray(s)) return s;
+  if (s && typeof s === 'object') return s;
+  try { return JSON.parse(s || '[]'); } catch { return []; }
+};
+
 const F = ['title','category_id','price','unit','roll','density','width','badge','description','image','art','in_stock','recommended','sort_order'];
 function pick(b) {
   const o = {};
@@ -17,7 +23,7 @@ function pick(b) {
 
 r.get('/', async (req, res) => {
   const rows = await db.query('SELECT * FROM products ORDER BY sort_order ASC, created_at ASC');
-  res.json(rows.map(p => ({ ...p, specs: JSON.parse(p.specs || '[]'), price: p.price == null ? null : Number(p.price), in_stock: !!p.in_stock, recommended: !!p.recommended })));
+  res.json(rows.map(p => ({ ...p, specs: sp(p.specs), price: p.price == null ? null : Number(p.price), in_stock: !!p.in_stock, recommended: !!p.recommended })));
 });
 
 r.post('/', requirePermission('adminCanAddProducts'), async (req, res) => {
@@ -67,4 +73,5 @@ r.patch('/:id/recommended', requirePermission('adminCanEditProducts'), async (re
   await logAction(req.user, 'Рекомендация', rows[0].title);
   res.json({ recommended: !!v });
 });
+
 module.exports = r;
