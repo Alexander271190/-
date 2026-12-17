@@ -68,4 +68,89 @@ function openSlideEditor(id){
       <label class="form-field">Ссылка<input type="text" id="sLink" value="${esc(s?s.link||'#catalog':'#catalog')}"></label>
       <label class="form-field">Иллюстрация<select id="sArt" onchange="updateSlidePreview()">${artOpts}</select></label>
       <div class="form-field full">Фото слайда
-        ${canUp?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="file" id="sImageFile" accept="image/*" onchange="handleSlideImageUpload(event)"><button type="button" class="btn-admin-outline" onclick="clearSlideImage()">Убрать фото</button></div><input type="text" id="sImage" value="${esc(s?s.image||'':'')}" oninput="updateSlidePreview()" style="margin-top:6px;" placeholder="URL или загруженный файл">`:`<input type="hidden" id="sImage" value="${esc(s?s.image||'':'')}"><div class="form-hint">Загрузка изображ
+        ${canUp?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="file" id="sImageFile" accept="image/*" onchange="handleSlideImageUpload(event)"><button type="button" class="btn-admin-outline" onclick="clearSlideImage()">Убрать фото</button></div><input type="text" id="sImage" value="${esc(s?s.image||'':'')}" oninput="updateSlidePreview()" style="margin-top:6px;" placeholder="URL или загруженный файл">`:`<input type="hidden" id="sImage" value="${esc(s?s.image||'':'')}"><div class="form-hint">Загрузка изображений отключена</div>`}
+        <div class="slide-preview-box" id="sImagePreview"></div>
+      </div>
+      <label class="form-field full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text-main);font-size:13.5px;"><input type="checkbox" id="sActive" ${!s||s.active?'checked':''} style="accent-color:var(--green-700);width:16px;height:16px;"> Активен</label>
+    </div><div class="modal-actions">${s?`<button type="button" class="btn-admin-danger" onclick="deleteSlide('${s.id}')">Удалить</button>`:''}<button type="button" class="btn-admin-outline" onclick="closeAdminModal()">Отмена</button><button type="submit" class="btn-admin-primary">Сохранить</button></div></form>`);
+  updateSlidePreview();
+}
+async function handleSlideImageUpload(e){
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  try{ const fd = new FormData(); fd.append('file', file); const r = await api.request('/upload','POST',fd,true); $('#sImage').value = r.url; updateSlidePreview(); showToast('Фото загружено'); } catch(err){ showToast(err.message); }
+}
+function updateSlidePreview(){
+  const box = $('#sImagePreview'); if(!box) return;
+  const v = ($('#sImage')?.value||'').trim(); const art = $('#sArt')?.value||'cottonField';
+  box.innerHTML = v ? `<div style="background:url('${esc(v)}') center/cover;"></div>` : `<div style="background:${SLIDE_ARTS[art]||SLIDE_ARTS.cottonField};width:100%;height:100%;"></div>`;
+}
+function clearSlideImage(){ $('#sImage').value = ''; const f=$('#sImageFile'); if(f) f.value=''; updateSlidePreview(); }
+async function saveSlide(e, id){
+  e.preventDefault();
+  const data = { title: $('#sTitle').value.trim(), caption: $('#sCaption').value.trim(), link: $('#sLink').value.trim()||'#catalog', art: $('#sArt').value, image: $('#sImage').value.trim(), active: $('#sActive').checked ? 1 : 0 };
+  try{
+    if(id) await api.request('/slides/'+id,'PUT',data);
+    else await api.request('/slides','POST',data);
+    closeAdminModal(); await refreshAll(false); renderSliderSection(); showToast(id?'Слайд сохранён':'Слайд добавлен');
+  } catch(err){ showToast(err.message); }
+}
+async function saveSliderSettings(e){
+  e.preventDefault();
+  const cfg = { autoplay: $('#slAutoplay').checked, interval: Math.max(1500, Number($('#slInterval').value)||4500), height: Math.max(180, Math.min(650, Number($('#slHeight').value)||320)), effect: $('#slEffect').value==='slide'?'slide':'fade', showArrows: $('#slArrows').checked, showDots: $('#slDots').checked };
+  try{ await api.request('/settings','PUT',{ slider: cfg }); await refreshAll(false); renderSliderSection(); showToast('Настройки слайдера сохранены'); } catch(err){ showToast(err.message); }
+}
+
+/* Контент + доставка */
+function renderContentSection(){
+  const c = C(), d = D();
+  $('#adminContent').innerHTML = `<h2>Контент и доставка</h2><div class="sec-desc">Тексты главной страницы, преимущества B2B, варианты доставки.</div>
+    <form onsubmit="saveContentSettings(event)">
+      <div class="admin-card"><h3>Уведомление о ценах</h3><div class="form-grid">
+        <label class="form-field full">Текст уведомления<input type="text" id="cRateNotice" value="${esc(c.rateNotice||'')}"></label>
+        <label class="form-field full">Правая подпись<input type="text" id="cRateNoticeRight" value="${esc(c.rateNoticeRight||'')}"></label>
+      </div></div>
+      <div class="admin-card"><h3>Главный экран (Hero)</h3><div class="form-grid">
+        <label class="form-field full">Плашка<input type="text" id="cHeroTag" value="${esc(c.heroTag||'')}"></label>
+        <label class="form-field full">Заголовок H1<textarea id="cHeroTitle">${esc(c.heroTitle||'')}</textarea></label>
+        <label class="form-field full">Подзаголовок<textarea id="cHeroSubtitle">${esc(c.heroSubtitle||'')}</textarea></label>
+        <label class="form-field full">Преимущества (по строке)<textarea id="cHeroFeatures">${esc((c.heroFeatures||[]).join('\n'))}</textarea></label>
+        <label class="form-field">Текст 1-й кнопки<input type="text" id="cHeroBtn1" value="${esc(c.heroBtn1||'')}"></label>
+        <label class="form-field">Текст 2-й кнопки<input type="text" id="cHeroBtn2" value="${esc(c.heroBtn2||'')}"></label>
+        <label class="form-field">Заголовок формы<input type="text" id="cRfqTitle" value="${esc(c.rfqTitle||'')}"></label>
+        <label class="form-field">Подзаголовок формы<input type="text" id="cRfqSubtitle" value="${esc(c.rfqSubtitle||'')}"></label>
+        <label class="form-field full">Варианты в форме (по строке)<textarea id="cRfqOptions">${esc((c.rfqOptions||[]).join('\n'))}</textarea></label>
+      </div></div>
+      <div class="admin-card"><h3>Блок преимуществ B2B</h3><div class="form-grid">
+        ${(c.b2bItems||[]).map((it, i) => `<div class="form-field full" style="border:1px solid var(--border);border-radius:8px;padding:10px;background:#fafcfb;"><div style="display:grid;grid-template-columns:80px 1fr;gap:8px;"><label class="form-field">Иконка<input type="text" id="cB2bIcon${i}" value="${esc(it.icon)}" maxlength="4"></label><label class="form-field">Заголовок<input type="text" id="cB2bTitle${i}" value="${esc(it.title)}"></label></div><label class="form-field">Описание<input type="text" id="cB2bDesc${i}" value="${esc(it.desc)}"></label></div>`).join('')}
+      </div></div>
+      <div class="admin-card"><h3>Доставка</h3><div class="form-grid">
+        <label class="form-field full">Варианты доставки (по строке)<textarea id="cDeliveryOptions" style="min-height:120px;">${esc((d.deliveryOptions||[]).join('\n'))}</textarea></label>
+      </div></div>
+      <div style="display:flex;justify-content:flex-end;"><button type="submit" class="btn-admin-primary" style="padding:11px 22px;">Сохранить</button></div>
+    </form>`;
+}
+async function saveContentSettings(e){
+  e.preventDefault();
+  const c = C();
+  const content = {
+    rateNotice: $('#cRateNotice').value.trim(), rateNoticeRight: $('#cRateNoticeRight').value.trim(),
+    heroTag: $('#cHeroTag').value.trim(), heroTitle: $('#cHeroTitle').value.trim(), heroSubtitle: $('#cHeroSubtitle').value.trim(),
+    heroFeatures: lines($('#cHeroFeatures').value),
+    heroBtn1: $('#cHeroBtn1').value.trim(), heroBtn2: $('#cHeroBtn2').value.trim(),
+    rfqTitle: $('#cRfqTitle').value.trim(), rfqSubtitle: $('#cRfqSubtitle').value.trim(),
+    rfqOptions: lines($('#cRfqOptions').value),
+    b2bItems: (c.b2bItems||[]).map((it, i) => ({ icon: $('#cB2bIcon'+i).value.trim(), title: $('#cB2bTitle'+i).value.trim(), desc: $('#cB2bDesc'+i).value.trim() }))
+  };
+  const delivery = { deliveryOptions: lines($('#cDeliveryOptions').value).length ? lines($('#cDeliveryOptions').value) : ['Самовывоз'] };
+  try{ await api.request('/settings','PUT',{ content, delivery }); await refreshAll(false); showToast('Сохранено'); } catch(err){ showToast(err.message); }
+}
+
+/* Заявки */
+async function renderOrdersSection(){
+  const list = await api.request('/orders');
+  $('#adminContent').innerHTML = `<h2>Заявки</h2><div class="sec-desc">Последние заявки из корзины.</div>
+    <div class="admin-card" style="padding:0;overflow-x:auto;"><table class="admin-table">
+      <thead><tr><th>№</th><th>Дата</th><th>Контакт</th><th>Организация</th><th>Доставка</th><th>Позиций</th><th>Сумма, ₽</th></tr></thead>
+      <tbody>${list.length?list.map(o=>`<tr><td><strong>${esc(o.order_num)}</strong></td><td style="white-space:nowrap;">${new Date(o.created_at).toLocaleString('ru-RU')}</td><td>${esc(o.contact)}</td><td>${esc(o.company||'—')}</td><td>${esc(o.delivery||'—')}</td><td>${o.items.length}</td><td><strong>${formatPrice(o.total)}</strong></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Заявок пока нет</td></tr>'}</tbody>
+    </table></div>`;
+}
