@@ -56,6 +56,5 @@ services:
       - "${NGINX_HTTPS_PORT:-8443}:443"
     volumes:
       - ./nginx/tehtextil.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./nginx/certs:/etc/nginx/certs
-      - ./nginx/gen-certs.sh:/gen-certs.sh:ro
-    entrypoint: ["/bin/sh", "/gen-certs.sh"]
+      - ./nginx/certs:/etc/nginx/certs:ro
+  
