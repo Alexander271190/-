@@ -52,7 +52,10 @@ r.delete('/:id', requirePermission('users.manage'), async (req, res) => {
 });
 
 r.put('/:id/permissions', requirePermission('users.manage'), async (req, res) => {
-  const keys = Array.isArray(req.body?.permissions) ? req.body.permissions : [];
+  const { PERMISSIONS } = require('../middleware/rbac');
+  const validKeys = new Set(PERMISSIONS.map(p => p.key));
+  const keys = (Array.isArray(req.body?.permissions) ? req.body.permissions : [])
+  .filter(k => validKeys.has(k));
   const rows = await db.query('SELECT * FROM roles WHERE id=?', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Не найдена' });
   if (rows[0].slug === 'superadmin') return res.status(400).json({ error: 'У суперадмина всегда все права' });
