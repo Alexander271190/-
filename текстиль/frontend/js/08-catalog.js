@@ -7,11 +7,23 @@ function renderCategories(){
   $('#totalCatCounter').textContent = all + ' товаров';
   $('#catalogBtnCount').textContent = all;
 }
-function selectCategory(id){ state.currentCategory = id; renderCategories(); applyFilters(); if(window.innerWidth<780) $('#catalog').scrollIntoView({behavior:'smooth'}); }
+
+function selectCategory(id){
+  state.currentCategory = id;
+  renderCategories(); applyFilters();
+  if (document.body.classList.contains('view-catalog')) {
+    const url = id === 'all' ? '/katalog' : '/katalog?cat=' + encodeURIComponent(id);
+    history.replaceState(null, '', url);
+  }
+  if(window.innerWidth<780) $('#catalog').scrollIntoView({behavior:'smooth'});
+}
+
 function resetCatalog(e){ if(e) e.preventDefault(); state.currentCategory='all'; $('#searchInput').value=''; $('#inStockOnly').checked=false; $('#hideRequestOnly').checked=false; renderCategories(); applyFilters(); window.scrollTo({top:0,behavior:'smooth'}); }
 function scrollToCatalog(){
   if (document.body.classList.contains('view-home')) {
     document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
+  } else if (document.body.classList.contains('view-catalog')) {
+    window.scrollTo({top: 0, behavior: 'smooth'});
   } else {
     navigate('/katalog');
   }
@@ -38,10 +50,23 @@ function applyFilters(){
   if(!list.length){ grid.innerHTML = `<div style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:12px;padding:34px;text-align:center;color:var(--text-muted);">Ничего не найдено<br><button class="btn-card-primary" style="padding:8px 16px;margin-top:12px;" onclick="resetCatalog(event)">Сбросить фильтры</button></div>`; return; }
   grid.innerHTML = list.map(renderProductCard).join('');
 }
+
+function handleSearchInput(){
+  clearTimeout(window._searchTimer);
+  window._searchTimer = setTimeout(() => {
+    const q = ($('#searchInput')?.value || '').trim();
+    if (!document.body.classList.contains('view-catalog') && !document.body.classList.contains('view-home')) {
+      navigate('/katalog' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    } else {
+      applyFilters();
+    }
+  }, 250);
+}
+
 function renderProductCard(p){
   const priceHtml = hasPrice(p) ? `<div class="price-value">${formatPrice(p.price)} ₽ <small>/ ${esc(p.unit||'')}</small></div>` : `<div class="price-on-request">Цена по запросу</div>`;
  const actionBtn = TECH().ordersEnabled === false
-  ? `<a class="btn-card-primary" style="text-decoration:none;text-align:center;" href="${esc(telHref(G().phone))}">📞 Позвонить</a>`
+  ? `<a class="btn-card-request" style="text-decoration:none;text-align:center;" href="${esc(telHref(G().phone))}">📞 Заказать по телефону</a>`
   : (hasPrice(p) ? `<button class="btn-card-primary" onclick="addToCart('${p.id}')">В заявку</button>` : `<button class="btn-card-request" onclick="addToCart('${p.id}')">Запросить цену</button>`);
 
   const img = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}">` : (ART_SVG[p.art] || ART_SVG.whiteFold);
@@ -69,6 +94,7 @@ function modalQtyStep(d){ const i=$('#modalQtyInput'); if(!i)return; i.value=Mat
 function addToCartFromModal(id){ const q=parseInt($('#modalQtyInput')?.value,10)||1; addToCart(id,q); closeProductModal(); }
 function closeProductModal(){ $('#productModalOverlay').classList.remove('open'); }
 window.copyProductLink = function(slug){
+  if (!slug) { showToast('У товара нет ссылки'); return; }
   const url = location.origin + '/tovar/' + slug;
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(url)
