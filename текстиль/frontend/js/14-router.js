@@ -15,14 +15,21 @@ window.renderRoute = async function(){
   // /katalog/:slug
   const mKat = path.match(/^\/katalog\/([^\/]+)/);
   if (mKat) {
-    state.currentCategory = (state.categories.find(c => c.slug === mKat[1]) || {}).id || 'all';
-    showCatalogView();
-    renderCategories(); applyFilters();
+    const cat = state.categories.find(c => c.slug === mKat[1]);
+    state.currentCategory = cat ? cat.id : 'all';
+    if (q.q) $('#searchInput').value = q.q;
+    showCatalogView(); renderCategories(); applyFilters();
     return;
   }
 
   // /katalog (список с query)
-  if (path === '/katalog') { showCatalogView(); renderCategories(); applyFilters(); return; }
+  if (path === '/katalog') {
+    if (q.cat) state.currentCategory = q.cat;
+    if (q.q) $('#searchInput').value = q.q;
+    showCatalogView(); renderCategories(); applyFilters();
+    return;
+  }
+
 
   // /p/:slug
   const mPage = path.match(/^\/p\/([^\/]+)/);
@@ -35,23 +42,11 @@ window.renderRoute = async function(){
   renderSite();
 };
 
-function showHomeView(){
-  $('#homeView').style.display = '';
-  $('#productPageView').style.display = 'none';
-  $('#staticPageView').style.display = 'none';
-}
-function showCatalogView(){
-  $('#homeView').style.display = 'none';
-  $('#productPageView').style.display = 'none';
-  $('#staticPageView').style.display = 'none';
-}
-function showProductView(){
-  $('#homeView').style.display = 'none';
-  $('#productPageView').style.display = '';
-  $('#staticPageView').style.display = 'none';
-}
-function showStaticView(){
-  $('#homeView').style.display = 'none';
-  $('#productPageView').style.display = 'none';
-  $('#staticPageView').style.display = '';
+function showHomeView(){ _setView('view-home'); }
+function showCatalogView(){ _setView('view-catalog'); }
+function showProductView(){ _setView('view-product'); }
+function showStaticView(){ _setView('view-page'); }
+function _setView(cls){
+  document.body.classList.remove('view-home','view-catalog','view-product','view-page');
+  document.body.classList.add(cls);
 }
