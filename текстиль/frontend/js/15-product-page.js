@@ -17,7 +17,7 @@ async function renderProductPage(slug){
     box.innerHTML = `
       <div class="container">
         <div class="breadcrumbs">
-          <a href="/" data-link>Главная</a> › <a href="/katalog/${esc(cat.slug || '')}" data-link>${esc(catName(p.category_id))}</a> › <span>${esc(p.title)}</span>
+          <a href="/" data-link>Главная</a> › <a href="${cat.slug ? '/katalog/' + esc(cat.slug) : '/katalog' + (cat.id ? '?cat=' + esc(cat.id) : '')}" data-link>${esc(catName(p.category_id))}</a> › <span>${esc(p.title)}</span>
         </div>
         <div class="pp-grid">
           <div class="pp-gallery">
@@ -35,7 +35,7 @@ async function renderProductPage(slug){
               ? `<a class="btn-card-request" style="padding:12px 24px;font-size:15px;text-decoration:none;" href="${esc(telHref(G().phone))}">📞 Заказать по телефону</a>`
              : `<button class="${hasPrice(p) ? 'btn-card-primary' : 'btn-card-request'}" style="padding:12px 24px;font-size:15px;" onclick="addToCart('${esc(p.id)}')">${hasPrice(p) ? 'Добавить в заявку' : 'Запросить стоимость'}</button>`}
              <button class="btn-card-more" style="padding:12px 18px;" onclick="copyProductLink('${esc(p.slug)}')">🔗 Копировать ссылку</button>
-              <a class="btn-card-more" href="/katalog/${esc(cat.slug || '')}" data-link style="padding:12px 18px;">Другие товары</a>
+              <a class="btn-card-more" href="${cat.slug ? '/katalog/' + esc(cat.slug) : '/katalog' + (cat.id ? '?cat=' + esc(cat.id) : '')}" data-link style="padding:12px 18px;">Другие товары категории</a>
             </div>
 
             <table class="specs-table">
