@@ -11,6 +11,12 @@ r.post('/', async (req, res) => {
   if (!contact || !contact.trim()) return res.status(400).json({ error: 'Контакт обязателен' });
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Корзина пуста' });
 
+  // Корзина отключена настройкой — отвергаем и на бэкенде, а не только на фронте
+  const tRow = await db.query('SELECT setting_value FROM settings WHERE setting_key=?', ['tech']);
+  let ordersEnabled = true;
+  try { ordersEnabled = JSON.parse(tRow[0]?.setting_value || '{}').ordersEnabled !== false; } catch {}
+  if (!ordersEnabled) return res.status(403).json({ error: 'Приём онлайн-заявок отключён. Позвоните нам.' });
+
   // Пересчёт по БД — не доверяем клиенту
   const ids = items.map(i => i.id).filter(Boolean);
   const rows = ids.length ? await db.query(
