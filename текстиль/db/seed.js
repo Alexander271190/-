@@ -57,8 +57,43 @@ const SETTINGS = {
   visibility: { topbar: true, rateNotice: true, subnav: true, slider: true, hero: true, rfq: true, b2b: true, sidebarCard: true, footer: true },
   slider: { autoplay: true, interval: 4500, height: 320, effect: 'fade', showArrows: true, showDots: true },
   cardSettings: { columns: 3, thumbHeight: 175, bgColor: '#ffffff', borderColor: '#dfe6e2', priceColor: '#1b4332', radius: 14, showSpecs: true, showBadge: true, hoverLift: true },
-  permissions: { adminCanEditProducts: true, adminCanAddProducts: true, adminCanDeleteProducts: true, adminCanReorderProducts: true, adminCanUploadImages: true, adminCanEditCategories: true, adminCanEditSlider: true, adminCanEditContent: true, adminCanEditDelivery: true },
-  tech: { siteTitle: 'ООО «ТехТекстиль» — Текстиль и хозтовары оптом и в розницу | Красноярск', metaDescription: 'Текстиль и хозтовары оптом и в розницу в Красноярске.', customCss: '', analyticsCode: '', maintenanceMode: false, maintenanceText: 'Сайт на техническом обслуживании.', showRecommended: true, recommendedTitle: 'Рекомендуем', recommendedCount: 4 }
+  tech: {
+    siteTitle: 'ООО «ТехТекстиль» — Текстиль и хозтовары оптом и в розницу | Красноярск',
+    metaDescription: 'Текстиль и хозтовары оптом и в розницу в Красноярске.',
+    customCss: '',
+    analyticsCode: '',
+    maintenanceMode: false,
+    maintenanceText: 'Сайт на техническом обслуживании.',
+    showRecommended: true,
+    recommendedTitle: 'Рекомендуем',
+    recommendedCount: 4,
+    smtp: { host: '', port: 587, user: '', pass: '', from: '', to: '' },
+    telegram: { token: '', chatId: '' },
+    logoUrl: '',
+    faviconUrl: '',
+    vatRate: 20,
+    currency: '₽',
+    uploadMaxMb: 15,
+    rateLimitLoginAttempts: 10,
+    maintenanceWhitelistIPs: [],
+    seo: {
+      siteTitle: 'ООО «ТехТекстиль» — Текстиль и хозтовары оптом и в розницу',
+      metaDescription: 'Текстиль и хозтовары оптом и в розницу в Красноярске.',
+      ogImage: '',
+      sitemapEnabled: true,
+      robotsEnabled: true
+    }
+  },
+  homeSections: [
+    { id: 'topbar',      visible: true },
+    { id: 'rateNotice',  visible: true },
+    { id: 'subnav',      visible: true },
+    { id: 'slider',      visible: true },
+    { id: 'hero',        visible: true },
+    { id: 'recommended', visible: true },
+    { id: 'b2b',         visible: true },
+    { id: 'footer',      visible: true }
+  ]
 };
 
 const CATEGORIES = [
@@ -93,6 +128,7 @@ const SLIDES = [
 ];
 
 async function seedInitialData() {
+  // --- Пользователи ---
   const u = await db.query('SELECT COUNT(*) c FROM users');
   if (Number(u[0].c) === 0) {
     const sh = await bcrypt.hash('super123', 10);
@@ -101,14 +137,18 @@ async function seedInitialData() {
     await db.query('INSERT INTO users (login,password_hash,name,role,active) VALUES (?,?,?,?,1)', ['admin', ah, 'Администратор', 'admin']);
     console.log('[seed] users: super/super123, admin/admin123');
   }
+
+  // --- Категории ---
   const c = await db.query('SELECT COUNT(*) c FROM categories');
   if (Number(c[0].c) === 0) {
     for (let i = 0; i < CATEGORIES.length; i++) {
       await db.query('INSERT INTO categories (id,name,sort_order) VALUES (?,?,?)', [CATEGORIES[i].id, CATEGORIES[i].name, i + 1]);
     }
   }
-  const p = await db.query('SELECT COUNT(*) c FROM products');
-  if (Number(p[0].c) === 0) {
+
+  // --- Товары ---
+  const pCount = await db.query('SELECT COUNT(*) c FROM products');
+  if (Number(pCount[0].c) === 0) {
     for (let i = 0; i < PRODUCTS.length; i++) {
       const x = PRODUCTS[i];
       await db.query(
@@ -117,17 +157,102 @@ async function seedInitialData() {
       );
     }
   }
-  const s = await db.query('SELECT COUNT(*) c FROM slides');
-  if (Number(s[0].c) === 0) {
+
+  // --- Слайды ---
+  const sCount = await db.query('SELECT COUNT(*) c FROM slides');
+  if (Number(sCount[0].c) === 0) {
     for (let i = 0; i < SLIDES.length; i++) {
       const x = SLIDES[i];
       await db.query('INSERT INTO slides (id,title,caption,link,art,active,sort_order) VALUES (?,?,?,?,?,?,?)',
         [x.id, x.title, x.caption, x.link, x.art, x.active, i + 1]);
     }
   }
+
+  // --- Настройки: первичная вставка ---
   for (const [k, v] of Object.entries(SETTINGS)) {
     await db.query('INSERT IGNORE INTO settings (setting_key,setting_value) VALUES (?,?)', [k, JSON.stringify(v)]);
   }
+
+  // --- Настройки: миграция существующей БД ---
+  // 1) tech — доложить недостающие поля (smtp, telegram, seo, ...)
+  const techRow = await db.query('SELECT setting_value FROM settings WHERE setting_key=?', ['tech']);
+  if (techRow.length) {
+    let cur = {};
+    try { cur = JSON.parse(techRow[0].setting_value || '{}'); } catch { cur = {}; }
+    let touched = false;
+    for (const [k, v] of Object.entries(SETTINGS.tech)) {
+      if (cur[k] === undefined) { cur[k] = v; touched = true; }
+    }
+    if (touched) {
+      await db.query('UPDATE settings SET setting_value=? WHERE setting_key=?', [JSON.stringify(cur), 'tech']);
+      console.log('[seed] tech: merged missing fields');
+    }
+  }
+
+  // 2) homeSections — вставить, если нет
+  const hsRow = await db.query('SELECT 1 FROM settings WHERE setting_key=?', ['homeSections']);
+  if (!hsRow.length) {
+    await db.query('INSERT INTO settings (setting_key,setting_value) VALUES (?,?)',
+      ['homeSections', JSON.stringify(SETTINGS.homeSections)]);
+    console.log('[seed] homeSections: inserted');
+  }
+
+  // 3) permissions (старый ключ настроек) — удалить
+  await db.query('DELETE FROM settings WHERE setting_key=?', ['permissions']);
+
+  // --- Роли ---
+  const roleCount = await db.query('SELECT COUNT(*) c FROM roles');
+  if (Number(roleCount[0].c) === 0) {
+    await db.query('INSERT INTO roles (slug,name,is_system,sort_order) VALUES (?,?,?,?)',
+      ['superadmin', 'Суперадмин', 1, 1]);
+    await db.query('INSERT INTO roles (slug,name,is_system,sort_order) VALUES (?,?,?,?)',
+      ['admin', 'Администратор', 1, 2]);
+  }
+
+  // --- Привязка пользователей к role_id ---
+  const roles = await db.query('SELECT id,slug FROM roles');
+  const roleMap = Object.fromEntries(roles.map(r => [r.slug, r.id]));
+  await db.query("UPDATE users SET role_id=? WHERE role='superadmin' AND role_id IS NULL", [roleMap.superadmin]);
+  await db.query("UPDATE users SET role_id=? WHERE role='admin' AND role_id IS NULL", [roleMap.admin]);
+
+  // --- Права роли admin (все, кроме служебных суперадминских) ---
+  const { PERMISSIONS } = require('../middleware/rbac');
+  const adminAll = PERMISSIONS.filter(pr => !['users.manage','settings.tech','settings.design','settings.general','settings.seo','backup.manage'].includes(pr.key));
+  const existing = await db.query('SELECT COUNT(*) c FROM role_permissions WHERE role_id=?', [roleMap.admin]);
+  if (Number(existing[0].c) === 0) {
+    for (const pr of adminAll) {
+      await db.query('INSERT INTO role_permissions (role_id,permission_key,allowed) VALUES (?,?,1)',
+        [roleMap.admin, pr.key]);
+    }
+  }
+  // У суперадмина права не хранятся — они всегда все.
+
+  // --- Страницы ---
+  const pagesCount = await db.query('SELECT COUNT(*) c FROM pages');
+  if (Number(pagesCount[0].c) === 0) {
+    const PAGES = [
+      { slug: 'about',    title: 'О компании',               sort: 1, content: '# О компании\n\nООО «ТехТекстиль» — поставщик текстиля и хозтоваров в Красноярске.' },
+      { slug: 'delivery', title: 'Доставка и оплата',        sort: 2, content: '## Доставка\n\nОтгрузка со склада в Красноярске, отправка ТК по РФ.' },
+      { slug: 'privacy',  title: 'Политика обработки ПДн',   sort: 3, content: 'Политика в отношении обработки персональных данных.' },
+      { slug: 'offer',    title: 'Договор оферты',           sort: 4, content: 'Публичная оферта на поставку товаров.' }
+    ];
+    for (const pg of PAGES) {
+      const id = 'pg_' + pg.slug;
+      await db.query('INSERT INTO pages (id,slug,title,content,sort_order,active) VALUES (?,?,?,?,?,1)',
+        [id, pg.slug, pg.title, pg.content, pg.sort]);
+    }
+  }
+
+  // --- slug и sku у товаров ---
+  const prods = await db.query('SELECT id FROM products WHERE slug IS NULL');
+  const { transliterate } = require('../utils/slug');
+  for (const prod of prods) {
+    const base = transliterate(prod.id.toLowerCase());
+    await db.query('UPDATE products SET slug=?, sku=? WHERE id=?',
+      [base + '-' + Math.random().toString(36).slice(2, 5), base.toUpperCase(), prod.id]);
+  }
+
   console.log('[seed] done');
 }
+
 module.exports = { seedInitialData };
