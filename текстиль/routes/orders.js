@@ -84,13 +84,15 @@ r.patch('/:id/status', authenticate, requirePermission('orders.edit'), async (re
   const { status } = req.body || {};
   const allowed = ['new','processing','invoice','shipped','cancelled'];
   if (!allowed.includes(status)) return res.status(400).json({ error: 'Недопустимый статус' });
+  const ex = await db.query('SELECT 1 FROM orders WHERE id=?', [req.params.id]);
+  if (!ex.length) return res.status(404).json({ error: 'Заявка не найдена' });
   await db.query('UPDATE orders SET status=?, manager_id=? WHERE id=?', [status, req.user.id, req.params.id]);
-  await logAction(req.user, 'Статус заявки', `#${req.params.id}: ${status}`, req.ip);
-  res.json({ ok: true });
-});
+
 
 r.patch('/:id/comment', authenticate, requirePermission('orders.edit'), async (req, res) => {
   const { comment='' } = req.body || {};
+  const ex = await db.query('SELECT 1 FROM orders WHERE id=?', [req.params.id]);
+  if (!ex.length) return res.status(404).json({ error: 'Заявка не найдена' });
   await db.query('UPDATE orders SET admin_comment=?, manager_id=? WHERE id=?', [comment, req.user.id, req.params.id]);
   await logAction(req.user, 'Комментарий к заявке', `#${req.params.id}`, req.ip);
   res.json({ ok: true });
