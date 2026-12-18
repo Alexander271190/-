@@ -11,12 +11,14 @@ const sp = s => {
 
 // --- Админский bootstrap (полные настройки, все сущности) ---
 r.get('/', async (req, res) => {
-  const [settings, cats, prods, slides] = await Promise.all([
+  const [settings, cats, prods, slides, pages] = await Promise.all([
     getAllSettings(),
     db.query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC'),
     db.query('SELECT * FROM products ORDER BY sort_order ASC, created_at ASC'),
-    db.query('SELECT * FROM slides ORDER BY sort_order ASC, id ASC')
+    db.query('SELECT * FROM slides ORDER BY sort_order ASC, id ASC'),
+    db.query('SELECT * FROM pages ORDER BY sort_order ASC, title ASC')
   ]);
+
   res.json({
     settings,
     categories: cats,
@@ -28,7 +30,8 @@ r.get('/', async (req, res) => {
       in_stock: !!p.in_stock,
       recommended: !!p.recommended
     })),
-    slides: slides.map(s => ({ ...s, active: !!s.active }))
+    slides: slides.map(s => ({ ...s, active: !!s.active })),
+    pages
   });
 });
 
