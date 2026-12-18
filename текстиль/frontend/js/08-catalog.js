@@ -33,7 +33,10 @@ function applyFilters(){
 }
 function renderProductCard(p){
   const priceHtml = hasPrice(p) ? `<div class="price-value">${formatPrice(p.price)} ₽ <small>/ ${esc(p.unit||'')}</small></div>` : `<div class="price-on-request">Цена по запросу</div>`;
-  const actionBtn = hasPrice(p) ? `<button class="btn-card-primary" onclick="addToCart('${p.id}')">В заявку</button>` : `<button class="btn-card-request" onclick="addToCart('${p.id}')">Запросить цену</button>`;
+ const actionBtn = TECH().ordersEnabled === false
+  ? `<a class="btn-card-primary" style="text-decoration:none;text-align:center;" href="${esc(telHref(G().phone))}">📞 Позвонить</a>`
+  : (hasPrice(p) ? `<button class="btn-card-primary" onclick="addToCart('${p.id}')">В заявку</button>` : `<button class="btn-card-request" onclick="addToCart('${p.id}')">Запросить цену</button>`);
+
   const img = p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}">` : (ART_SVG[p.art] || ART_SVG.whiteFold);
   return `<article class="product-card"><div class="product-thumb" onclick="openProductModal('${p.id}')"><span class="badge-stock">${esc(p.badge || (p.in_stock ? 'В наличии' : 'Под заказ'))}</span>${!hasPrice(p)?'<span class="badge-request">Уточнить цену</span>':''}${img}</div><div class="product-body"><div class="product-cat-label">${esc(catName(p.category_id))}</div>
   <div class="product-title" style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;">
@@ -49,7 +52,10 @@ function openProductModal(id){
   const p = state.products.find(x=>x.id===id); if(!p) return;
   const priceHtml = hasPrice(p) ? `<div class="price-value" style="font-size:24px;">${formatPrice(p.price)} ₽ <small>/ ${esc(p.unit||'')}</small></div>` : `<div class="price-on-request" style="font-size:19px;">Цена по запросу</div>`;
   const img = p.image ? `<img src="${esc(p.image)}" alt="">` : (ART_SVG[p.art] || ART_SVG.whiteFold);
-  $('#productModalContent').innerHTML = `<button class="modal-close" onclick="closeProductModal()">×</button><div class="product-modal-grid"><div class="product-modal-img">${img}</div><div class="product-modal-info"><div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">${esc(catName(p.category_id))}</div><h3>${esc(p.title)}</h3><div style="color:var(--green-800);font-weight:600;font-size:13.5px;">✓ ${p.in_stock ? 'Есть в наличии' : 'Под заказ'}</div><table class="specs-table"><tr><td>В рулоне</td><td><strong>${esc(p.roll||'—')}</strong></td></tr><tr><td>Плотность</td><td><strong>${esc(p.density||'—')}</strong></td></tr><tr><td>Ширина</td><td><strong>${esc(p.width||'—')}</strong></td></tr></table><div>${priceHtml}</div><div class="modal-buy-row"><div class="qty-control"><button onclick="modalQtyStep(-1)">−</button><input type="text" id="modalQtyInput" value="1" readonly><button onclick="modalQtyStep(1)">+</button></div><button class="${hasPrice(p)?'btn-card-primary':'btn-card-request'}" style="padding:10px 20px;font-size:14px;" onclick="addToCartFromModal('${p.id}')">${hasPrice(p)?'Добавить в заявку':'Запросить стоимость'}</button></div><div class="modal-desc">${esc(p.description||'')}</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;"><a href="/tovar/${esc(p.slug)}" target="_blank" style="color:var(--green-800);font-weight:600;">🔗 Открыть страницу товара</a><button type="button" class="btn-card-more" style="padding:4px 10px;font-size:12px;" onclick="copyProductLink('${esc(p.slug)}')">Копировать ссылку</button></div></div></div>`;
+  $('#productModalContent').innerHTML = `<button class="modal-close" onclick="closeProductModal()">×</button><div class="product-modal-grid"><div class="product-modal-img">${img}</div><div class="product-modal-info"><div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">${esc(catName(p.category_id))}</div><h3>${esc(p.title)}</h3><div style="color:var(--green-800);font-weight:600;font-size:13.5px;">✓ ${p.in_stock ? 'Есть в наличии' : 'Под заказ'}</div><table class="specs-table"><tr><td>В рулоне</td><td><strong>${esc(p.roll||'—')}</strong></td></tr><tr><td>Плотность</td><td><strong>${esc(p.density||'—')}</strong></td></tr><tr><td>Ширина</td><td><strong>${esc(p.width||'—')}</strong></td></tr></table><div>${priceHtml}</div><div class="modal-buy-row">${TECH().ordersEnabled === false
+  ? `<a class="btn-card-request" style="padding:10px 20px;font-size:14px;text-decoration:none;" href="${esc(telHref(G().phone))}">📞 Заказать по телефону</a>`
+  : `<div class="qty-control"><button onclick="modalQtyStep(-1)">−</button><input type="text" id="modalQtyInput" value="1" readonly><button onclick="modalQtyStep(1)">+</button></div><button class="${hasPrice(p)?'btn-card-primary':'btn-card-request'}" style="padding:10px 20px;font-size:14px;" onclick="addToCartFromModal('${p.id}')">${hasPrice(p)?'Добавить в заявку':'Запросить стоимость'}</button>`}</div>
+<div class="modal-desc">${esc(p.description||'')}</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;"><a href="/tovar/${esc(p.slug)}" target="_blank" style="color:var(--green-800);font-weight:600;">🔗 Открыть страницу товара</a><button type="button" class="btn-card-more" style="padding:4px 10px;font-size:12px;" onclick="copyProductLink('${esc(p.slug)}')">Копировать ссылку</button></div></div></div>`;
   $('#productModalOverlay').classList.add('open');
 }
 function modalQtyStep(d){ const i=$('#modalQtyInput'); if(!i)return; i.value=Math.max(1,(parseInt(i.value,10)||1)+d); }
@@ -78,7 +84,14 @@ function updateCartUI(){
     + `<div class="b2b-fields"><div style="font-size:12.5px;font-weight:600;color:var(--green-900);margin-top:4px;">Реквизиты для счёта / КП:</div><input type="text" id="cartCompany" placeholder="Организация или ИНН"><input type="text" id="cartContact" placeholder="Контактное лицо и телефон *"><select id="cartDelivery">${deliv}</select></div>`;
   footer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;"><span style="font-size:13.5px;color:var(--text-muted);">Итого:</span><strong style="font-size:18px;color:var(--green-900);">${formatPrice(sum)} ₽</strong></div>${req?'<div style="font-size:12px;color:#9a5b00;margin-bottom:10px;">* Позиции «по запросу» рассчитает менеджер.</div>':''}<button class="btn-card-primary" style="width:100%;padding:11px;font-size:14.5px;" onclick="submitOrder()">Отправить заявку</button>`;
 }
-function openCart(){ $('#cartDrawer').classList.add('open'); $('#drawerOverlay').classList.add('open'); }
+function openCart(){
+  if (TECH().ordersEnabled === false) {
+    showToast('Оформление заявок отключено. Позвоните: ' + (G().phone||''));
+    return;
+  }
+  $('#cartDrawer').classList.add('open');
+  $('#drawerOverlay').classList.add('open');
+}
 function closeCart(){ $('#cartDrawer').classList.remove('open'); $('#drawerOverlay').classList.remove('open'); }
 async function submitOrder(){
   const contact = $('#cartContact')?.value.trim();
