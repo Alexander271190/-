@@ -87,7 +87,9 @@ r.patch('/:id/status', authenticate, requirePermission('orders.edit'), async (re
   const ex = await db.query('SELECT 1 FROM orders WHERE id=?', [req.params.id]);
   if (!ex.length) return res.status(404).json({ error: 'Заявка не найдена' });
   await db.query('UPDATE orders SET status=?, manager_id=? WHERE id=?', [status, req.user.id, req.params.id]);
-
+  await logAction(req.user, 'Статус заявки', `#${req.params.id}: ${status}`, req.ip);
+  res.json({ ok: true });
+});
 
 r.patch('/:id/comment', authenticate, requirePermission('orders.edit'), async (req, res) => {
   const { comment='' } = req.body || {};
@@ -97,6 +99,7 @@ r.patch('/:id/comment', authenticate, requirePermission('orders.edit'), async (r
   await logAction(req.user, 'Комментарий к заявке', `#${req.params.id}`, req.ip);
   res.json({ ok: true });
 });
+
 
 r.delete('/:id', authenticate, requireRole(['superadmin']), async (req, res) => {
   await db.query('DELETE FROM orders WHERE id=?', [req.params.id]);
