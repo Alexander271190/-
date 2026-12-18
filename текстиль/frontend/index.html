@@ -32,15 +32,15 @@
     <button class="cart-btn" onclick="openCart()">🛒 Заявка <span class="cart-count" id="cartCount">0</span></button>
   </div></header>
 
-  <nav class="subnav" id="siteSubnav"><div class="container subnav-inner">
-    <a href="/katalog" data-link>Каталог товаров</a>
-    <a href="#b2bStrip">Оптовым покупателям</a>
-    <a href="#" onclick="downloadPriceList(event)" class="hl">Прайс-лист</a>
-    <a href="#b2bStrip">Условия доставки</a>
-    <a href="#b2bStrip">Оплата и НДС</a>
-    <a href="#siteFooter">О компании</a>
-  </div></nav>
-
+<nav class="subnav" id="siteSubnav"><div class="container subnav-inner">
+  <a href="/katalog" data-link data-subnav="/katalog">Каталог товаров</a>
+  <a href="/p/about" data-link data-subnav="/p/about">О компании</a>
+  <a href="#" onclick="downloadPriceList(event);return false;" class="hl">Прайс-лист</a>
+  <a href="/p/delivery" data-link data-subnav="/p/delivery">Условия доставки</a>
+  <a href="/p/offer" data-link data-subnav="/p/offer">Оплата и НДС</a>
+  <a href="/p/privacy" data-link data-subnav="/p/privacy">Политика ПДн</a>
+</div></nav>
+  
   <section class="top-slider-wrap" id="topSliderWrap"><div class="top-slider" id="topSlider">
     <div class="slider-track" id="sliderTrack"></div>
     <div id="sliderArrows"></div>
@@ -110,8 +110,17 @@
         </div>
         <div class="footer-requisites" id="footerRequisites"></div>
       </div>
-      <div><h5>Компания</h5><ul><li><a href="#">О компании</a></li><li><a href="#" onclick="downloadPriceList(event)">Прайс-лист</a></li><li><a href="#" onclick="openCart();return false;">Оформить заявку</a></li><li><a href="#" onclick="openAdmin();return false;">Панель управления</a></li></ul></div>
-      <div><h5>Условия</h5><ul><li><a href="#b2bStrip">Доставка</a></li><li><a href="#b2bStrip">Оплата</a></li><li><a href="#">Договор оферты</a></li></ul></div>
+      <div><h5>Компания</h5><ul>
+        <li><a href="/p/about" data-link>О компании</a></li>
+        <li><a href="#" onclick="downloadPriceList(event);return false;">Прайс-лист</a></li>
+        <li><a href="#" onclick="openCart();return false;">Оформить заявку</a></li>
+        <li><a href="#" onclick="openAdmin();return false;">Панель управления</a></li>
+      </ul></div>
+       <div><h5>Условия</h5><ul>
+          <li><a href="/p/delivery" data-link>Доставка и оплата</a></li>
+          <li><a href="/p/offer" data-link>Договор оферты</a></li>
+          <li><a href="/p/privacy" data-link>Политика обработки ПДн</a></li>
+      </ul></div>
       <div><h5>Контакты</h5><ul id="footerContacts"></ul></div>
     </div>
     <div class="footer-bottom"><span id="footerBottomLeft"></span><span id="footerBottomRight"></span></div>
