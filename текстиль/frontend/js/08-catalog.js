@@ -9,7 +9,14 @@ function renderCategories(){
 }
 function selectCategory(id){ state.currentCategory = id; renderCategories(); applyFilters(); if(window.innerWidth<780) $('#catalog').scrollIntoView({behavior:'smooth'}); }
 function resetCatalog(e){ if(e) e.preventDefault(); state.currentCategory='all'; $('#searchInput').value=''; $('#inStockOnly').checked=false; $('#hideRequestOnly').checked=false; renderCategories(); applyFilters(); window.scrollTo({top:0,behavior:'smooth'}); }
-function scrollToCatalog(){ $('#catalog').scrollIntoView({behavior:'smooth'}); }
+function scrollToCatalog(){
+  if (document.body.classList.contains('view-home')) {
+    document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
+  } else {
+    navigate('/katalog');
+  }
+}
+
 function applyFilters(){
   const query = ($('#searchInput')?.value || '').trim().toLowerCase();
   const inStock = $('#inStockOnly')?.checked, noReq = $('#hideRequestOnly')?.checked;
