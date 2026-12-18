@@ -12,12 +12,22 @@ function initSliderEvents(){
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  try { await loadBootstrap(); } catch (e) { console.error('bootstrap', e); }
   await initAuth();
+  try { await loadBootstrap(state.user ? 'admin' : 'public'); } catch (e) { console.error('bootstrap', e); }
   renderSite();
   initSliderEvents();
 
   document.addEventListener('keydown', e => {
     if(e.ctrlKey && e.shiftKey && (e.key==='A'||e.key==='a'||e.key==='Ф'||e.key==='ф')){ e.preventDefault(); openAdmin(); }
   });
+
+  // SPA-роутинг: назад/вперёд браузера и клики по внутренним ссылкам
+  window.addEventListener('popstate', () => renderRoute());
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-link]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (href && href.startsWith('/')) { e.preventDefault(); navigate(href); }
+  });
+  renderRoute();
 });
