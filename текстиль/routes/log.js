@@ -5,7 +5,7 @@ const { logAction } = require('../utils/audit');
 const r = express.Router();
 r.use(authenticate);
 
-// Просмотр журнала — по праву audit.view (админ и суперадмин по seed)
+// Просмотр журнала — по праву logs.view (админ и суперадмин по seed)
 r.get('/', requirePermission('logs.view'), async (req, res, next) => {
   try {
     const { user_id, action, from, to, q, limit = 200, page = 1 } = req.query;
@@ -24,12 +24,12 @@ r.get('/', requirePermission('logs.view'), async (req, res, next) => {
 });
 
 // Очистка журнала — только суперадмин.
-// Порядок важен: сначала запись в журнал, потом DELETE — иначе запись об очистке удалится вместе с журналом.
+// Порядок важен: сначала DELETE, потом запись в журнал — иначе запись об очистке удалится вместе с журналом.
 r.delete('/', requireRole(['superadmin']), async (req, res, next) => {
   try {
     const [{ c }] = await db.query('SELECT COUNT(*) c FROM audit_log');
-    await logAction(req.user, 'Очистка журнала аудита', `${c} записей удалено`, req.ip);
     await db.query('DELETE FROM audit_log');
+    await logAction(req.user, 'Очистка журнала аудита', `${c} записей удалено`, req.ip);
     res.json({ ok: true, deleted: c });
   } catch (e) { next(e); }
 });
