@@ -146,11 +146,66 @@ async function saveContentSettings(e){
 }
 
 /* Заявки */
+const ORDER_STATUS_LABELS = { new:'Новая', processing:'В работе', invoice:'Счёт выставлен', shipped:'Отгружено', cancelled:'Отменена' };
+
 async function renderOrdersSection(){
   const list = await api.request('/orders');
-  $('#adminContent').innerHTML = `<h2>Заявки</h2><div class="sec-desc">Последние заявки из корзины.</div>
+  const canEdit = can('orders.edit');
+  const canExport = can('orders.export');
+  $('#adminContent').innerHTML = `
+    <div class="admin-toolbar">
+      <div><h2>Заявки</h2><div class="sec-desc">Всего: ${list.length}</div></div>
+      ${canExport ? '<button class="btn-admin-primary" onclick="downloadOrdersCsv()">Экспорт CSV</button>' : ''}
+    </div>
     <div class="admin-card" style="padding:0;overflow-x:auto;"><table class="admin-table">
-      <thead><tr><th>№</th><th>Дата</th><th>Контакт</th><th>Организация</th><th>Доставка</th><th>Позиций</th><th>Сумма, ₽</th></tr></thead>
-      <tbody>${list.length?list.map(o=>`<tr><td><strong>${esc(o.order_num)}</strong></td><td style="white-space:nowrap;">${new Date(o.created_at).toLocaleString('ru-RU')}</td><td>${esc(o.contact)}</td><td>${esc(o.company||'—')}</td><td>${esc(o.delivery||'—')}</td><td>${o.items.length}</td><td><strong>${formatPrice(o.total)}</strong></td></tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Заявок пока нет</td></tr>'}</tbody>
+      <thead><tr><th>№</th><th>Дата</th><th>Контакт</th><th>Организация</th><th>Статус</th><th>Позиций</th><th>Сумма</th><th>Действия</th></tr></thead>
+      <tbody>${list.length ? list.map(o => `<tr>
+        <td><strong>${esc(o.order_num)}</strong></td>
+        <td style="white-space:nowrap;">${formatDate(o.created_at)}</td>
+        <td>${esc(o.contact)}${o.phone?'<br><small>'+esc(o.phone)+'</small>':''}</td>
+        <td>${esc(o.company||'—')}</td>
+        <td><span class="order-status os-${esc(o.status||'new')}">${ORDER_STATUS_LABELS[o.status]||esc(o.status)}</span></td>
+        <td>${o.items.length}</td>
+        <td><strong>${formatPrice(o.total)} ₽</strong></td>
+        <td style="white-space:nowrap;">
+          <button class="btn-admin-outline" onclick="openOrderDetail(${o.id})">Открыть</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">Заявок пока нет</td></tr>'}</tbody>
     </table></div>`;
+}
+async function openOrderDetail(id){
+  const o = await api.request('/orders/' + id);
+  const canEdit = can('orders.edit');
+  const statusOpts = Object.entries(ORDER_STATUS_LABELS).map(([k,v]) =>
+    `<option value="${k}" ${o.status===k?'selected':''}>${v}</option>`).join('');
+  openAdminModal(`
+    <button onclick="closeAdminModal()" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:18px;">×</button>
+    <h3>Заявка ${esc(o.order_num)}</h3>
+    <div class="modal-sub">${formatDate(o.created_at)}</div>
+    <div class="form-grid">
+      <div class="form-field"><span>Контакт</span><strong>${esc(o.contact)}</strong></div>
+      <div class="form-field"><span>Телефон</span><strong>${esc(o.phone||'—')}</strong></div>
+      <div class="form-field"><span>Email</span><strong>${esc(o.email||'—')}</strong></div>
+      <div class="form-field"><span>Организация</span><strong>${esc(o.company||'—')}</strong></div>
+      <div class="form-field full"><span>Доставка</span><strong>${esc(o.delivery||'—')}</strong></div>
+    </div>
+    <h4 style="margin-top:14px;">Позиции</h4>
+    <table class="specs-table">
+      <tr><td>Наименование</td><td>Кол-во</td><td>Цена</td></tr>
+      ${o.items.map(i => `<tr><td>${esc(i.title||i.id)}</td><td>${i.qty}</td><td>${i.price!=null?formatPrice(i.price)+' ₽':'по запросу'}</td></tr>`).join('')}
+    </table>
+    <div style="font-size:18px;font-weight:800;color:var(--green-900);margin-top:10px;">Итого: ${formatPrice(o.total)} ₽</div>
+    ${canEdit ? `
+      <div class="form-grid" style="margin-top:14px;">
+        <label class="form-field">Статус<select id="odStatus" onchange="updateOrderStatus(${o.id}, this.value)">${statusOpts}</select></label>
+        <label class="form-field full">Комментарий менеджера<textarea id="odComment" onchange="updateOrderComment(${o.id}, this.value)">${esc(o.admin_comment||'')}</textarea></label>
+      </div>` : ''}
+    <div class="modal-actions"><button class="btn-admin-outline" onclick="window.print()">Печать</button><button class="btn-admin-primary" onclick="closeAdminModal()">Закрыть</button></div>
+  `);
+}
+async function updateOrderStatus(id, status){
+  try { await api.request('/orders/'+id+'/status','PATCH',{status}); showToast('Статус обновлён'); } catch(e){ showToast(e.message); }
+}
+async function updateOrderComment(id, comment){
+  try { await api.request('/orders/'+id+'/comment','PATCH',{comment}); showToast('Комментарий сохранён'); } catch(e){ showToast(e.message); }
 }
