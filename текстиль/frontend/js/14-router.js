@@ -5,6 +5,14 @@ window.navigate = function(path, {replace=false}={}) {
 };
 
 window.renderRoute = async function(){
+  try {
+    await _renderRouteInner();
+  } finally {
+    updateActiveSubnav();
+  }
+};
+
+async function _renderRouteInner(){
   const path = location.pathname;
   const q = parseQuery();
 
@@ -30,7 +38,6 @@ window.renderRoute = async function(){
     return;
   }
 
-
   // /p/:slug
   const mPage = path.match(/^\/p\/([^\/]+)/);
   if (mPage) { await renderPageView(decodeURIComponent(mPage[1])); return; }
@@ -40,7 +47,7 @@ window.renderRoute = async function(){
   if (q.cat) state.currentCategory = q.cat;
   if (q.q) $('#searchInput').value = q.q;
   renderSite();
-};
+}
 
 function showHomeView(){ _setView('view-home'); }
 function showCatalogView(){ _setView('view-catalog'); }
@@ -49,4 +56,14 @@ function showStaticView(){ _setView('view-page'); }
 function _setView(cls){
   document.body.classList.remove('view-home','view-catalog','view-product','view-page');
   document.body.classList.add(cls);
+}
+
+function updateActiveSubnav(){
+  const links = document.querySelectorAll('.subnav a[data-subnav]');
+  const cur = location.pathname;
+  links.forEach(a => {
+    const href = a.getAttribute('data-subnav');
+    const isActive = href === cur || (href === '/katalog' && cur.startsWith('/katalog'));
+    a.classList.toggle('active', isActive);
+  });
 }
