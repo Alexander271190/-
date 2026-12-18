@@ -1,25 +1,46 @@
 const express = require('express');
 const db = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requirePermission } = require('../middleware/auth');
 const { getAllSettings, invalidateSettingsCache } = require('../utils/settings-cache');
 const { logAction } = require('../utils/audit');
 const r = express.Router();
 
-const ADMIN_KEYS = ['content','delivery'];
-const SUPER_KEYS = ['general','content','delivery','colors','visibility','slider','cardSettings','permissions','tech'];
+const SECTION_PERM = {
+  general: 'settings.general',
+  seo: 'settings.seo',
+  tech: 'settings.tech',
+  colors: 'settings.design',
+  cardSettings: 'settings.design',
+  visibility: 'settings.design',
+  homeSections: 'settings.design',
+  content: 'content.edit',
+  delivery: 'delivery.edit',
+  slider: 'slider.edit'
+};
 
 r.get('/', authenticate, async (req, res) => res.json(await getAllSettings()));
 
 r.put('/', authenticate, async (req, res) => {
   const body = req.body || {};
-  const allowed = req.user.role === 'superadmin' ? SUPER_KEYS : ADMIN_KEYS;
-  const keys = Object.keys(body).filter(k => allowed.includes(k));
+  const keys = Object.keys(body);
+  const updated = [];
   for (const k of keys) {
-    await db.query('INSERT INTO settings (setting_key,setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)',
-      [k, JSON.stringify(body[k])]);
+    const perm = SECTION_PERM[k];
+    if (!perm) continue;
+    if (req.user.role !== 'superadmin') {
+      if (!req.permissions || !req.permissions.has(perm)) {
+        return res.status(403).json({ error: `Нет права на раздел ${k}` });
+      }
+    }
+    await db.query(
+      'INSERT INTO settings (setting_key,setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)',
+      [k, JSON.stringify(body[k])]
+    );
+    updated.push(k);
   }
   invalidateSettingsCache();
-  await logAction(req.user, 'Изменение настроек', keys.join(', '));
-  res.json({ ok: true, updated: keys });
+  await logAction(req.user, 'Изменение настроек', updated.join(', '), req.ip);
+  res.json({ ok: true, updated });
 });
+
 module.exports = r;
