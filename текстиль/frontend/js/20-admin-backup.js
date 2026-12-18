@@ -23,5 +23,5 @@ async function importBackupFile(e){
   const text = await f.text();
   let data; try { data = JSON.parse(text); } catch { return showToast('Ошибка JSON'); }
   if (!confirm('Импортировать настройки из файла?')) return;
-  try { await api.request('/backup/import','POST', data); await refreshAll(); showToast('Импортировано'); } catch(err) { showToast(err.message); }
+  try { await api.request('/backup/import','POST', data); await loadBootstrap('admin'); renderSite(); showToast('Импортировано'); } catch(err) { showToast(err.message); }
 }
