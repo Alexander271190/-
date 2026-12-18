@@ -23,56 +23,67 @@ app.use('/uploads', express.static(UPLOAD_DIR));
 app.use(express.static(path.join(__dirname, 'frontend')));
 
 ['auth','bootstrap','products','categories','slides','settings','users','orders',
- 'upload','log','roles','media','pages','seo','backup']
+ 'upload','log','roles','media','pages','backup']
   .forEach(n => app.use('/api/' + n, require('./routes/' + n)));
+
+// seo — отдельно, на корень: /robots.txt и /sitemap.xml
+app.use(require('./routes/seo'));
 
 app.get('/api/health', async (req, res) => {
   try { await db.query('SELECT 1'); res.json({ status:'ok', db:'ok', uptime: process.uptime(), version:'2.0' }); }
   catch (e) { res.status(500).json({ status:'error', db:'fail', error: e.message }); }
 });
 
-const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'frontend/index.html'), 'utf8');
-const renderWithMeta = (res, meta) => res.type('html').send(injectMeta(INDEX_HTML, meta));
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'frontend', 'index.html'), 'utf8');
+const renderWithMeta = (res, status, meta) => res.status(status).type('html').send(injectMeta(INDEX_HTML, meta));
 
-app.get('/tovar/:slug', async (req, res) => {
-  const rows = await db.query("SELECT * FROM products WHERE slug=? AND status='published'", [req.params.slug]);
-  if (!rows.length) return renderWithMeta(res, { title:'Товар не найден | ТехТекстиль' });
-  const p = rows[0];
-  return renderWithMeta(res, {
-    title: p.seo_title || `${p.title} — купить оптом | ТехТекстиль`,
-    description: p.seo_description || (p.description || '').slice(0, 160),
-    canonical: `${process.env.APP_URL || ''}/tovar/${p.slug}`,
-    jsonLd: {
-      '@context':'https://schema.org','@type':'Product',
-      name: p.title, description: p.description || '',
-      offers: { '@type':'Offer', priceCurrency:'RUB', price: p.price != null ? String(p.price) : undefined, availability: p.in_stock ? 'InStock' : 'PreOrder' }
-    }
-  });
+app.get('/tovar/:slug', async (req, res, next) => {
+  try {
+    const rows = await db.query("SELECT * FROM products WHERE slug=? AND status='published'", [req.params.slug]);
+    if (!rows.length) return renderWithMeta(res, 404, { title: 'Товар не найден | ТехТекстиль' });
+    const p = rows[0];
+    return renderWithMeta(res, 200, {
+      title: p.seo_title || `${p.title} — купить оптом | ТехТекстиль`,
+      description: p.seo_description || (p.description || '').slice(0, 160),
+      canonical: `${process.env.APP_URL || ''}/tovar/${p.slug}`,
+      jsonLd: {
+        '@context':'https://schema.org','@type':'Product',
+        name: p.title, description: p.description || '',
+        offers: { '@type':'Offer', priceCurrency:'RUB', price: p.price != null ? String(p.price) : undefined, availability: p.in_stock ? 'InStock' : 'PreOrder' }
+      }
+    });
+  } catch (e) { next(e); }
 });
 
-app.get('/katalog/:slug', async (req, res) => {
-  const rows = await db.query('SELECT * FROM categories WHERE slug=?', [req.params.slug]);
-  const c = rows[0];
-  return renderWithMeta(res, {
-    title: c?.seo_title || `${c?.name || 'Каталог'} — купить оптом | ТехТекстиль`,
-    description: c?.seo_description || '',
-    canonical: `${process.env.APP_URL || ''}/katalog/${req.params.slug}`
-  });
+app.get('/katalog/:slug', async (req, res, next) => {
+  try {
+    const rows = await db.query('SELECT * FROM categories WHERE slug=?', [req.params.slug]);
+    const c = rows[0];
+    if (!c) return renderWithMeta(res, 404, { title: 'Категория не найдена | ТехТекстиль' });
+    return renderWithMeta(res, 200, {
+      title: c.seo_title || `${c.name} — купить оптом | ТехТекстиль`,
+      description: c.seo_description || '',
+      canonical: `${process.env.APP_URL || ''}/katalog/${c.slug}`
+    });
+  } catch (e) { next(e); }
 });
 
-app.get('/p/:slug', async (req, res) => {
-  const rows = await db.query('SELECT * FROM pages WHERE slug=? AND active=1', [req.params.slug]);
-  const pg = rows[0];
-  return renderWithMeta(res, {
-    title: pg?.seo_title || pg?.title || 'Страница | ТехТекстиль',
-    description: pg?.seo_description || '',
-    canonical: `${process.env.APP_URL || ''}/p/${req.params.slug}`
-  });
+app.get('/p/:slug', async (req, res, next) => {
+  try {
+    const rows = await db.query('SELECT * FROM pages WHERE slug=? AND active=1', [req.params.slug]);
+    const pg = rows[0];
+    if (!pg) return renderWithMeta(res, 404, { title: 'Страница не найдена | ТехТекстиль' });
+    return renderWithMeta(res, 200, {
+      title: pg.seo_title || pg.title || 'Страница | ТехТекстиль',
+      description: pg.seo_description || '',
+      canonical: `${process.env.APP_URL || ''}/p/${pg.slug}`
+    });
+  } catch (e) { next(e); }
 });
 
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
-  renderWithMeta(res, {});
+  renderWithMeta(res, 200, {});
 });
 
 app.use((err, req, res, next) => {
