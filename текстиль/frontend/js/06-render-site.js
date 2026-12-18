@@ -51,8 +51,12 @@ window.renderSite = function(){
   renderCategories();
   applyFilters();
   updateCartUI();
+  const ordersOff = t.ordersEnabled === false;
+  const cBtn = document.querySelector('.cart-btn');
+  if (cBtn) cBtn.style.display = ordersOff ? 'none' : '';
   applyTechSettings();
 };
+
 
 function renderRecommended(){
   const sec = $('#recommendedSection'), grid = $('#recommendedGrid'); if(!sec||!grid) return;
