@@ -13,5 +13,5 @@ window.ADMIN_SECTIONS = [
   { id:'roles',      label:'Роли и права', icon:'🔐', perm:'users.manage' },
   { id:'users',      label:'Пользователи', icon:'👥', perm:'users.manage' },
   { id:'backup',     label:'Бэкапы',       icon:'💾', perm:'backup.manage' },
-  { id:'logs',       label:'Журнал',       icon:'📜', perm:'audit.view' }
+  { id:'logs', label:'Журнал', icon:'📜', perm:'logs.view' }
 ];
