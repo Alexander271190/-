@@ -5,8 +5,15 @@ const { authenticate, signToken } = require('../middleware/auth');
 const { getPermissionsForUser } = require('../middleware/rbac');
 const { logAction } = require('../utils/audit');
 const r = express.Router();
+const rateLimit = require('express-rate-limit');
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 10, skipSuccessfulRequests: true,
+  standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Слишком много попыток входа. Повторите через 15 минут.' }
+});
 
-r.post('/login', async (req, res) => {
+
+r.post('/login', loginLimiter, async (req, res) => {
   const { login, password } = req.body || {};
   if (!login || !password) return res.status(400).json({ error: 'Логин и пароль обязательны' });
   const rows = await db.query('SELECT * FROM users WHERE login=? AND active=1', [String(login).toLowerCase().trim()]);
