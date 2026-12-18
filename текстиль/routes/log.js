@@ -6,7 +6,7 @@ const r = express.Router();
 r.use(authenticate);
 
 // Просмотр журнала — по праву audit.view (админ и суперадмин по seed)
-r.get('/', requirePermission('audit.view'), async (req, res, next) => {
+r.get('/', requirePermission('logs.view'), async (req, res, next) => {
   try {
     const { user_id, action, from, to, q, limit = 200, page = 1 } = req.query;
     const lim = Math.max(1, Math.min(500, Number(limit) || 200));
