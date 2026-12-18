@@ -14,14 +14,16 @@ function checkReserved(slug) {
   }
 }
 
-// GET /:slug — публичное чтение активной страницы (нужно фронтовому роутеру)
-r.get('/:slug', async (req, res, next) => {
+// Публичное чтение активной страницы (для SPA-роутера). Алиас /public/:slug + /:slug.
+const _publicGet = async (req, res, next) => {
   try {
     const rows = await db.query('SELECT * FROM pages WHERE slug=? AND active=1', [req.params.slug]);
     if (!rows.length) return res.status(404).json({ error: 'Не найдена' });
     res.json(rows[0]);
   } catch (e) { next(e); }
-});
+};
+r.get('/public/:slug', _publicGet);
+r.get('/:slug', _publicGet);
 
 // GET / — список для админки
 r.get('/', authenticate, requirePermission('pages.edit'), async (req, res, next) => {
