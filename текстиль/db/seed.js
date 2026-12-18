@@ -244,14 +244,13 @@ async function seedInitialData() {
   }
 
   // --- slug и sku у товаров ---
-  const prods = await db.query('SELECT id FROM products WHERE slug IS NULL');
-  const { transliterate } = require('../utils/slug');
-  for (const prod of prods) {
-    const base = transliterate(prod.id.toLowerCase());
-    await db.query('UPDATE products SET slug=?, sku=? WHERE id=?',
-      [base + '-' + Math.random().toString(36).slice(2, 5), base.toUpperCase(), prod.id]);
-  }
-
+const { uniqueSlug } = require('../utils/slug');
+const noSlug = await db.query('SELECT id, title FROM products WHERE slug IS NULL');
+for (const p of noSlug) {
+  const slug = await uniqueSlug('products', p.title || p.id, p.id);
+  await db.query('UPDATE products SET slug=?, sku=? WHERE id=?',
+    [slug, slug.toUpperCase().slice(0,64), p.id]);
+}
   console.log('[seed] done');
 }
 
