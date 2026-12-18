@@ -220,3 +220,29 @@
   .rfq-mini-form{grid-template-columns:1fr}
   .b2b-grid,.footer-grid{grid-template-columns:1fr}
 }
+
+/* Страница товара */
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.pp-gallery .pp-main{background:#f7f9f8;border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:360px}
+.pp-main img{max-width:100%;max-height:440px;object-fit:contain}
+.pp-thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pp-thumb{width:70px;height:70px;border:2px solid var(--border);border-radius:8px;background:#fff;padding:4px;cursor:pointer}
+.pp-thumb.active{border-color:var(--green-700)}
+.pp-thumb img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.pp-info h1{font-size:24px;color:var(--green-900);margin-bottom:8px}
+.pp-stock{font-size:13.5px;font-weight:600;margin-bottom:12px}
+.pp-stock.in{color:var(--green-800)}
+.pp-stock.out{color:#9a5b00}
+.pp-price{margin-bottom:14px}
+.pp-price strong{font-size:24px;color:var(--green-900)}
+.pp-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.pp-description{margin-top:20px;padding:20px;background:#fff;border:1px solid var(--border);border-radius:14px}
+.pp-description h2{font-size:18px;margin-bottom:10px;color:var(--green-900)}
+.pp-related{margin-top:26px}
+.pp-related h2{font-size:18px;margin-bottom:12px;color:var(--green-900)}
+/* Статическая страница */
+.static-article{background:#fff;border:1px solid var(--border);border-radius:14px;padding:28px;max-width:860px;margin:20px auto}
+.static-article h1{font-size:26px;color:var(--green-900);margin-bottom:14px}
+.static-content p{margin-bottom:10px;line-height:1.65;color:var(--text-main)}
+.static-content h2,.static-content h3{color:var(--green-900);margin:16px 0 8px}
+@media(max-width:860px){.pp-grid{grid-template-columns:1fr}.pp-gallery .pp-main{min-height:220px}}
