@@ -81,8 +81,10 @@ app.get('/p/:slug', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api/')) return next();
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
   renderWithMeta(res, 200, {});
 });
 
@@ -111,11 +113,14 @@ app.use((err, req, res, next) => {
   const PORT = Number(process.env.PORT || 3000);
   const srv = app.listen(PORT, () => console.log('[app] http://0.0.0.0:' + PORT));
 
-  const shutdown = () => {
-    console.log('[app] SIGTERM, closing...');
-    srv.close(() => process.exit(0));
-    setTimeout(() => process.exit(1), 5000);
-  };
+ const shutdown = () => {
+  console.log('[app] SIGTERM, closing...');
+  srv.close(async () => {
+    try { await db.pool.end(); } catch {}
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 5000);
+};
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 })();
