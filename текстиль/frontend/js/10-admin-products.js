@@ -61,6 +61,15 @@ function openProductEditor(id){
         <label class="form-field">Метка<input type="text" id="pBadge" value="${esc(p?p.badge||'В наличии':'В наличии')}"></label>
         <label class="form-field full">Характеристики (через запятую)<input type="text" id="pSpecs" value="${esc(p?(p.specs||[]).join(', '):'')}"></label>
         <label class="form-field full">Описание<textarea id="pDesc">${esc(p?p.description||'':'')}</textarea></label>
+        <label class="form-field">Slug (URL)<input type="text" id="pSlug" value="${esc(p?p.slug||'':'')}" placeholder="пусто — сгенерируется"></label>
+        <label class="form-field">Артикул (SKU)<input type="text" id="pSku" value="${esc(p?p.sku||'':'')}"></label>
+        <label class="form-field">Статус<select id="pStatus">
+          <option value="published" ${!p||p.status==='published'?'selected':''}>Опубликован</option>
+          <option value="draft" ${p&&p.status==='draft'?'selected':''}>Черновик (скрыт)</option>
+        </select></label>
+        <label class="form-field full">SEO Title<input type="text" id="pSeoTitle" value="${esc(p?p.seo_title||'':'')}"></label>
+        <label class="form-field full">SEO Description<input type="text" id="pSeoDesc" value="${esc(p?p.seo_description||'':'')}"></label>
+
         <div class="form-field full">Фото товара
           ${canUp?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="file" id="pImageFile" accept="image/*" onchange="handleProductImageUpload(event)"><button type="button" class="btn-admin-outline" onclick="clearProductImage()">Убрать фото</button></div><input type="text" id="pImage" value="${esc(p?p.image||'':'')}" placeholder="URL или загруженный файл" oninput="updateImagePreview()" style="margin-top:6px;"><div class="img-preview" id="pImagePreview">${p&&p.image?`<img src="${esc(p.image)}">`:'<span style="font-size:12px;color:var(--text-muted);">Нет фото</span>'}</div>`:`<input type="hidden" id="pImage" value="${esc(p?p.image||'':'')}"><div class="form-hint">Загрузка изображений отключена</div>`}
         </div>
@@ -83,22 +92,34 @@ async function saveProduct(e, id){
   const priceRaw = ($('#pPrice').value||'').trim().replace(',','.');
   let price = null;
   if(priceRaw!==''){ const n = Number(priceRaw); if(isNaN(n)||n<0) return showToast('Некорректная цена'); price = Math.round(n*100)/100; }
+
   const data = {
-    title, category_id: $('#pCategory').value, price, unit: $('#pUnit').value.trim()||'шт',
-    roll: $('#pRoll').value.trim(), density: $('#pDensity').value.trim(), width: $('#pWidth').value.trim(),
+    title, category_id: $('#pCategory').value, price,
+    unit: $('#pUnit').value.trim()||'шт',
+    roll: $('#pRoll').value.trim(),
+    density: $('#pDensity').value.trim(),
+    width: $('#pWidth').value.trim(),
     badge: $('#pBadge').value.trim()||(price!==null?'В наличии':'По запросу'),
     specs: $('#pSpecs').value.split(',').map(s=>s.trim()).filter(Boolean),
     description: $('#pDesc').value.trim(),
     image: $('#pImage').value.trim(),
-    in_stock: $('#pInStock').checked, recommended: $('#pRecommended').checked
+    in_stock: $('#pInStock').checked,
+    recommended: $('#pRecommended').checked,
+    status: $('#pStatus').value,
+    seo_title: $('#pSeoTitle').value.trim(),
+    seo_description: $('#pSeoDesc').value.trim()
   };
+  const slugVal = $('#pSlug').value.trim(); if (slugVal) data.slug = slugVal;
+  const skuVal  = $('#pSku').value.trim();  if (skuVal)  data.sku  = skuVal;
+
   try {
     if(id) await api.request('/products/'+id, 'PUT', data);
-    else await api.request('/products', 'POST', data);
+    else    await api.request('/products', 'POST', data);
     closeAdminModal(); await refreshAll();
     showToast(id?'Товар сохранён':'Товар добавлен');
   } catch(err){ showToast('Ошибка: '+err.message); }
 }
+
 async function deleteProduct(id){
   const p = state.products.find(x=>x.id===id); if(!p) return;
   if(!confirm(`Удалить «${p.title}»?`)) return;
