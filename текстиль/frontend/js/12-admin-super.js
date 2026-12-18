@@ -139,31 +139,6 @@ async function saveTechSettings(e){
   try{ await api.request('/settings','PUT',{ tech }); await refreshAll(false); showToast('Сохранено'); } catch(err){ showToast(err.message); }
 }
 
-/* Права админа */
-function renderPermissionsSection(){
-  const p = S().permissions||{};
-  const items = [
-    ['adminCanEditProducts','Раздел «Товары» и редактирование карточек'],
-    ['adminCanAddProducts','Создание новых товаров'],
-    ['adminCanDeleteProducts','Удаление товаров'],
-    ['adminCanReorderProducts','Изменение порядка карточек'],
-    ['adminCanUploadImages','Загрузка изображений'],
-    ['adminCanEditCategories','Категории'],
-    ['adminCanEditSlider','Слайдер'],
-    ['adminCanEditContent','Контент и доставка']
-  ];
-  $('#adminContent').innerHTML = `<h2>Права администратора</h2><div class="sec-desc">Управление доступными функциями для роли «Администратор». Суперадмин всегда имеет полный доступ.</div>
-    <form onsubmit="savePermissions(event)"><div class="admin-card"><div style="display:flex;flex-direction:column;gap:12px;">
-      ${items.map(([k,l]) => `<label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;"><input type="checkbox" id="perm_${k}" ${p[k]!==false?'checked':''} style="accent-color:var(--green-700);width:18px;height:18px;"> <span>${l}</span></label>`).join('')}
-    </div></div><div style="display:flex;justify-content:flex-end;"><button type="submit" class="btn-admin-primary" style="padding:11px 22px;">Сохранить</button></div></form>`;
-}
-async function savePermissions(e){
-  e.preventDefault();
-  const keys = ['adminCanEditProducts','adminCanAddProducts','adminCanDeleteProducts','adminCanReorderProducts','adminCanUploadImages','adminCanEditCategories','adminCanEditSlider','adminCanEditContent'];
-  const permissions = {}; keys.forEach(k => permissions[k] = $('#perm_'+k).checked);
-  try{ await api.request('/settings','PUT',{ permissions }); await refreshAll(false); showToast('Права сохранены'); } catch(err){ showToast(err.message); }
-}
-
 /* Пользователи */
 async function renderUsersSection(){
   const list = await api.request('/users');
