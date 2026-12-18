@@ -19,13 +19,13 @@
   <div class="rate-notice" id="siteRateNotice"><div class="container"><div id="rnHtml"></div><span id="rnRight"></span></div></div>
 
   <header class="header" id="siteHeader"><div class="container header-inner">
-    <a href="#" class="logo" onclick="resetCatalog(event)">
+    <a href="/" data-link class="logo">
       <img src="/images/logo-icon.png" class="logo-icon" alt="ООО «ТехТекстиль»" />
-     <div class="logo-text">
-       <strong id="headerBrand"></strong>
-       <span id="headerDomain"></span>
-     </div>
-  </a>
+      <div class="logo-text">
+        <strong id="headerBrand"></strong>
+        <span id="headerDomain"></span>
+      </div>
+    </a>
     <button class="catalog-btn" onclick="scrollToCatalog()">☰ Каталог (<span id="catalogBtnCount">0</span>)</button>
     <div class="search-box"><input type="text" id="searchInput" placeholder="Поиск: брезент, вафельное полотно..." oninput="applyFilters()" /><span class="search-ic">🔍</span></div>
     <div class="header-contacts"><a href="#" id="headerPhone" class="phone"></a><small id="headerPhoneSub"></small></div>
@@ -33,7 +33,7 @@
   </div></header>
 
   <nav class="subnav" id="siteSubnav"><div class="container subnav-inner">
-    <a href="#catalog" onclick="resetCatalog(event)" class="active">Каталог товаров</a>
+    <a href="/katalog" data-link class="active">Каталог товаров</a>
     <a href="#b2bStrip">Оптовым покупателям</a>
     <a href="#" onclick="downloadPriceList(event)" class="hl">Прайс-лист</a>
     <a href="#b2bStrip">Условия доставки</a>
@@ -78,7 +78,7 @@
     </aside>
     <section>
       <div class="content-header">
-        <div class="breadcrumbs"><a href="#" onclick="resetCatalog(event)">Главная</a> › <a href="#" onclick="resetCatalog(event)">Каталог</a> <span id="activeCrumb">› Все категории</span></div>
+        <div class="breadcrumbs"><a href="/" data-link>Главная</a> › <a href="/katalog" data-link>Каталог</a> <span id="activeCrumb">› Все категории</span></div>
         <div class="content-title-row"><h2 id="catalogTitle">Каталог товаров</h2><span style="font-size:13px;color:var(--text-muted);">Цены с НДС</span></div>
         <div class="toolbar">
           <label>Сортировка:<select id="sortSelect" onchange="applyFilters()"><option value="default">По умолчанию</option><option value="price-asc">Цена ↑</option><option value="price-desc">Цена ↓</option><option value="name">Название (А–Я)</option></select></label>
@@ -91,17 +91,22 @@
     </section>
   </div></main>
 
+  <section id="productPageView" style="display:none;"></section>
+  <section id="staticPageView" style="display:none;"></section>
+
   <section class="b2b-strip" id="b2bStrip"><div class="container b2b-grid" id="b2bGrid"></div></section>
 
   <footer class="footer" id="siteFooter"><div class="container">
     <div class="footer-grid">
-            <div>
+      <div>
         <div class="logo">
-          <img src="/images/logo-icon.png" class="logo-icon" alt="ООО «ТехТекстиль»" />
-          <div class="logo-text">
-            <strong id="footerBrand"></strong>
-            <span id="footerDomain"></span>
-          </div>
+          <a href="/" data-link>
+            <img src="/images/logo-icon.png" class="logo-icon" alt="ООО «ТехТекстиль»" />
+            <div class="logo-text">
+              <strong id="footerBrand"></strong>
+              <span id="footerDomain"></span>
+            </div>
+          </a>
         </div>
         <div class="footer-requisites" id="footerRequisites"></div>
       </div>
@@ -120,7 +125,7 @@
     <div class="drawer-body" id="cartBody"></div><div class="drawer-footer" id="cartFooter"></div>
   </aside>
 
- <div class="maintenance-overlay" id="maintenanceOverlay"><div class="maintenance-box">
+  <div class="maintenance-overlay" id="maintenanceOverlay"><div class="maintenance-box">
     <img src="/images/logo-icon.png" class="logo-icon" style="margin:0 auto 8px;" alt="ООО «ТехТекстиль»" />
     <h2 id="maintTitle"></h2><p id="maintText"></p>
     <p><a id="maintPhone" class="btn-card-primary" style="display:inline-block;padding:10px 18px;flex:none;text-decoration:none;"></a></p>
@@ -157,5 +162,13 @@
   <script defer src="js/11-admin-content.js"></script>
   <script defer src="js/12-admin-super.js"></script>
   <script defer src="js/13-init.js"></script>
+  <script defer src="js/14-router.js"></script>
+  <script defer src="js/15-product-page.js"></script>
+  <script defer src="js/16-pages.js"></script>
+  <script defer src="js/17-admin-media.js"></script>
+  <script defer src="js/18-admin-pages.js"></script>
+  <script defer src="js/19-admin-roles.js"></script>
+  <script defer src="js/20-admin-backup.js"></script>
+
 </body>
 </html>
