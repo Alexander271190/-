@@ -198,9 +198,23 @@ async function migrate() {
   // audit_log
   await addColumn('audit_log', 'ip', 'VARCHAR(64) NULL');
 
-  // уникальные индексы (проверить существование)
+    // уникальные индексы (проверить существование)
   try { await db.query('CREATE UNIQUE INDEX idx_products_slug ON products (slug)'); } catch {}
   try { await db.query('CREATE UNIQUE INDEX idx_categories_slug ON categories (slug)'); } catch {}
+
+  // Одноразовая авто-миграция: сброс «старых» slug'ов (p1-abc) в NULL,
+  // чтобы seed.js на этом же старте перегенерировал их из title.
+  // Защищено флагом в settings — срабатывает один раз.
+  const migDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_slug_v2'");
+  if (!migDone.length) {
+    const res = await db.query(
+      "UPDATE products SET slug=NULL WHERE slug IS NULL OR slug REGEXP '^p[0-9]+-'"
+    );
+    await db.query(
+      "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_slug_v2','1')"
+    );
+    console.log(`[migrate] slug auto-migration: ${res.affectedRows} products scheduled for re-slug`);
+  }
 }
 
 module.exports = { initSchema, migrate };
