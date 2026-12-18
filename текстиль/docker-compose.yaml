@@ -3,6 +3,7 @@ services:
     image: mysql:8.0
     container_name: tt_db
     restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-tt_root_pass_2026}
       MYSQL_DATABASE: ${DB_NAME:-tehtextil}
@@ -27,12 +28,14 @@ services:
     environment:
       PORT: 3000
       TZ: UTC
+      NODE_ENV: production
+      APP_URL: ${APP_URL:-http://localhost:8080}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-tehtextil}
       DB_USER: ${DB_USER:-tehtextil}
       DB_PASSWORD: ${DB_PASSWORD:-tt_pass_2026}
-      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_string_2026_abcdef123456}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
       JWT_TTL: 12h
       AUDIT_LOG_RETENTION_DAYS: 90
     expose:
@@ -57,4 +60,3 @@ services:
     volumes:
       - ./nginx/tehtextil.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
-  
