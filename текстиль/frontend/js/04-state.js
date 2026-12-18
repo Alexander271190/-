@@ -1,14 +1,15 @@
 window.state = {
   settings: { general:{}, content:{}, delivery:{}, colors:{}, visibility:{}, slider:{}, cardSettings:{}, permissions:{}, tech:{} },
-  categories: [], products: [], slides: [], user: null, permissions: null,
+  categories: [], products: [], slides: [], pages: [], user: null, permissions: null,
   cart: [], currentCategory: 'all', currentView: 'grid', adminSection: 'products'
 };
-window.loadBootstrap = async function(){
-  const res = await api.request('/bootstrap');
+window.loadBootstrap = async function(mode='public'){
+  const res = await api.request('/bootstrap' + (mode === 'admin' ? '' : '/public'));
   state.settings = res.settings || state.settings;
   state.categories = res.categories || [];
   state.products = res.products || [];
   state.slides = res.slides || [];
+  state.pages = res.pages || [];
 };
 const S = () => state.settings || {};
 const G = () => S().general || {};
