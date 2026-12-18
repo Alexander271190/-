@@ -24,14 +24,14 @@ async function _renderRouteInner(){
   const mKat = path.match(/^\/katalog\/([^\/]+)/);
   if (mKat) {
     const cat = state.categories.find(c => c.slug === mKat[1]);
-    state.currentCategory = cat ? cat.id : 'all';
+    if (!cat) { navigate('/katalog', { replace: true }); return; }
+    state.currentCategory = cat.id;
     if (q.q) $('#searchInput').value = q.q;
     showCatalogView(); renderCategories(); applyFilters();
     return;
   }
-
-  // /katalog (список с query)
-  if (path === '/katalog') {
+ // /katalog (список с query) — включая /katalog/ с trailing slash
+  if (path === '/katalog' || path === '/katalog/') {
     if (q.cat) state.currentCategory = q.cat;
     if (q.q) $('#searchInput').value = q.q;
     showCatalogView(); renderCategories(); applyFilters();
