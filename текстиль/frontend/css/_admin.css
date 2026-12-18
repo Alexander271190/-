@@ -405,3 +405,21 @@
   .form-grid { grid-template-columns: 1fr; }
   .admin-content { padding: 16px; }
 }
+
+.role-perms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+.role-perm-group{background:#fafcfb;border:1px solid var(--border);border-radius:8px;padding:10px}
+.role-perm-title{font-weight:700;font-size:12.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;letter-spacing:.4px}
+.role-perm-group label{display:flex;gap:6px;align-items:flex-start;font-size:13px;padding:3px 0;cursor:pointer}
+.role-perm-group input{accent-color:var(--green-700);margin-top:2px}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.media-card{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.media-card img{width:100%;height:140px;object-fit:cover;display:block}
+.media-actions{padding:8px;display:flex;flex-direction:column;gap:6px}
+.media-alt{padding:5px 8px;border:1px solid var(--border);border-radius:5px;font-size:12.5px}
+.order-status{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.os-new{background:#e3f2fd;color:#1565c0}
+.os-processing{background:#fff3e0;color:#9a5b00}
+.os-invoice{background:#f3e5f5;color:#6a1b9a}
+.os-shipped{background:#e8f5e9;color:#2d6a4f}
+.os-cancelled{background:#fdecea;color:#b71c1c}
+@media print{.admin-topbar,.admin-nav,.modal-actions,.btn-admin-primary,.btn-admin-outline{display:none!important}.admin-modal{box-shadow:none;padding:0}}
