@@ -2,12 +2,14 @@ const express = require('express');
 const db = require('../db');
 const { getAllSettings } = require('../utils/settings-cache');
 const r = express.Router();
+
 const sp = s => {
   if (Array.isArray(s)) return s;
   if (s && typeof s === 'object') return s;
   try { return JSON.parse(s || '[]'); } catch { return []; }
 };
 
+// --- Админский bootstrap (полные настройки, все сущности) ---
 r.get('/', async (req, res) => {
   const [settings, cats, prods, slides] = await Promise.all([
     getAllSettings(),
@@ -16,9 +18,67 @@ r.get('/', async (req, res) => {
     db.query('SELECT * FROM slides ORDER BY sort_order ASC, id ASC')
   ]);
   res.json({
-    settings, categories: cats,
-    products: prods.map(p => ({ ...p, specs: sp(p.specs), price: p.price == null ? null : Number(p.price), in_stock: !!p.in_stock, recommended: !!p.recommended })),
+    settings,
+    categories: cats,
+    products: prods.map(p => ({
+      ...p,
+      specs: sp(p.specs),
+      gallery: sp(p.gallery),
+      price: p.price == null ? null : Number(p.price),
+      in_stock: !!p.in_stock,
+      recommended: !!p.recommended
+    })),
     slides: slides.map(s => ({ ...s, active: !!s.active }))
   });
 });
+
+// --- Публичный bootstrap (витрина) ---
+r.get('/public', async (req, res) => {
+  const s = await getAllSettings();
+
+  // Убираем секреты из tech
+  const pubTech = { ...(s.tech || {}) };
+  delete pubTech.smtp;
+  delete pubTech.telegram;
+  delete pubTech.rateLimitLoginAttempts;
+  delete pubTech.maintenanceWhitelistIPs;
+
+  const pubSettings = {
+    general: s.general,
+    content: s.content,
+    delivery: s.delivery,
+    colors: s.colors,
+    visibility: s.visibility,
+    slider: s.slider,
+    cardSettings: s.cardSettings,
+    homeSections: s.homeSections,
+    tech: pubTech
+  };
+
+  const [cats, prods, slides, pages] = await Promise.all([
+    db.query('SELECT * FROM categories WHERE enabled=1 ORDER BY sort_order ASC, name ASC'),
+    db.query("SELECT * FROM products WHERE status='published' ORDER BY sort_order ASC, created_at ASC"),
+    db.query(`SELECT * FROM slides WHERE active=1
+      AND (start_at IS NULL OR start_at <= NOW())
+      AND (end_at   IS NULL OR end_at   >= NOW())
+      ORDER BY sort_order ASC, id ASC`),
+    db.query('SELECT id,slug,title,sort_order FROM pages WHERE active=1 ORDER BY sort_order ASC')
+  ]);
+
+  res.json({
+    settings: pubSettings,
+    categories: cats,
+    products: prods.map(p => ({
+      ...p,
+      specs: sp(p.specs),
+      gallery: sp(p.gallery),
+      price: p.price == null ? null : Number(p.price),
+      in_stock: !!p.in_stock,
+      recommended: !!p.recommended
+    })),
+    slides: slides.map(sl => ({ ...sl, active: !!sl.active })),
+    pages
+  });
+});
+
 module.exports = r;
