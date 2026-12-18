@@ -109,8 +109,10 @@ function renderTechSection(){
         <label class="form-field full">Title<input type="text" id="tSiteTitle" value="${esc(t.siteTitle||'')}"></label>
         <label class="form-field full">Description<textarea id="tMetaDescription">${esc(t.metaDescription||'')}</textarea></label>
       </div></div>
-      <div class="admin-card"><h3>Блок «Рекомендуем»</h3><div class="form-grid">
+       <div class="admin-card"><h3>Приём заказов и блок «Рекомендуем»</h3><div class="form-grid">
+        <label class="form-field full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text-main);"><input type="checkbox" id="tOrdersEnabled" ${t.ordersEnabled!==false?'checked':''} style="accent-color:var(--green-700);width:16px;height:16px;"> Принимать онлайн-заказы (при выключении кнопки заменяются на «Позвонить», корзина скрывается)</label>
         <label class="form-field" style="flex-direction:row;align-items:center;gap:8px;color:var(--text-main);"><input type="checkbox" id="tShowRecommended" ${t.showRecommended!==false?'checked':''} style="accent-color:var(--green-700);width:16px;height:16px;"> Показывать</label>
+
         <label class="form-field">Заголовок<input type="text" id="tRecommendedTitle" value="${esc(t.recommendedTitle||'Рекомендуем')}"></label>
         <label class="form-field">Кол-во<input type="number" id="tRecommendedCount" value="${Number(t.recommendedCount)||4}" min="1" max="12"></label>
       </div></div>
@@ -131,7 +133,7 @@ async function saveTechSettings(e){
     siteTitle: $('#tSiteTitle').value.trim(), metaDescription: $('#tMetaDescription').value.trim(),
     customCss: $('#tCustomCss').value, analyticsCode: $('#tAnalyticsCode').value,
     maintenanceMode: $('#tMaintenanceMode').checked, maintenanceText: $('#tMaintenanceText').value.trim(),
-    showRecommended: $('#tShowRecommended').checked, recommendedTitle: $('#tRecommendedTitle').value.trim()||'Рекомендуем',
+    ordersEnabled: $('#tOrdersEnabled').checked, showRecommended: $('#tShowRecommended').checked, recommendedTitle: $('#tRecommendedTitle').value.trim()||'Рекомендуем',
     recommendedCount: Math.max(1, Math.min(12, Number($('#tRecommendedCount').value)||4))
   };
   try{ await api.request('/settings','PUT',{ tech }); await refreshAll(false); showToast('Сохранено'); } catch(err){ showToast(err.message); }
