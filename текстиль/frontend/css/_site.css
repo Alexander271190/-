@@ -246,3 +246,21 @@
 .static-content p{margin-bottom:10px;line-height:1.65;color:var(--text-main)}
 .static-content h2,.static-content h3{color:var(--green-900);margin:16px 0 8px}
 @media(max-width:860px){.pp-grid{grid-template-columns:1fr}.pp-gallery .pp-main{min-height:220px}}
+
+#productPageView, #staticPageView{display:none}
+body.view-product #productPageView,
+body.view-page #staticPageView{display:block}
+body.view-product #topSliderWrap,
+body.view-product #heroSection,
+body.view-product #recommendedSection,
+body.view-product #catalog,
+body.view-product #b2bStrip,
+body.view-page #topSliderWrap,
+body.view-page #heroSection,
+body.view-page #recommendedSection,
+body.view-page #catalog,
+body.view-page #b2bStrip,
+body.view-catalog #topSliderWrap,
+body.view-catalog #heroSection,
+body.view-catalog #recommendedSection,
+body.view-catalog #b2bStrip{display:none!important}
