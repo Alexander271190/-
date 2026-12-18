@@ -65,6 +65,7 @@ const SETTINGS = {
     maintenanceMode: false,
     maintenanceText: 'Сайт на техническом обслуживании.',
     showRecommended: true,
+    ordersEnabled: true,
     recommendedTitle: 'Рекомендуем',
     recommendedCount: 4,
     smtp: { host: '', port: 587, user: '', pass: '', from: '', to: '' },
