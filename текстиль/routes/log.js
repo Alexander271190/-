@@ -23,12 +23,13 @@ r.get('/', requirePermission('audit.view'), async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Очистка журнала — только суперадмин, с записью в сам журнал
+// Очистка журнала — только суперадмин.
+// Порядок важен: сначала запись в журнал, потом DELETE — иначе запись об очистке удалится вместе с журналом.
 r.delete('/', requireRole(['superadmin']), async (req, res, next) => {
   try {
     const [{ c }] = await db.query('SELECT COUNT(*) c FROM audit_log');
-    await db.query('DELETE FROM audit_log');
     await logAction(req.user, 'Очистка журнала аудита', `${c} записей удалено`, req.ip);
+    await db.query('DELETE FROM audit_log');
     res.json({ ok: true, deleted: c });
   } catch (e) { next(e); }
 });
