@@ -205,7 +205,7 @@ async function migrate() {
   // Одноразовая авто-миграция: сброс «старых» slug'ов (p1-abc) в NULL,
   // чтобы seed.js на этом же старте перегенерировал их из title.
   // Защищено флагом в settings — срабатывает один раз.
-  const migDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_slug_v2'");
+    const migDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_slug_v2'");
   if (!migDone.length) {
     const res = await db.query(
       "UPDATE products SET slug=NULL WHERE slug IS NULL OR slug REGEXP '^p[0-9]+-'"
@@ -214,6 +214,21 @@ async function migrate() {
       "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_slug_v2','1')"
     );
     console.log(`[migrate] slug auto-migration: ${res.affectedRows} products scheduled for re-slug`);
+  }
+
+  // Одноразовая миграция: slug для категорий (seed их не задаёт)
+  const catMigDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_cat_slug_v1'");
+  if (!catMigDone.length) {
+    const { uniqueSlug } = require('../utils/slug');
+    const noSlug = await db.query('SELECT id, name FROM categories WHERE slug IS NULL');
+    for (const c of noSlug) {
+      const slug = await uniqueSlug('categories', c.name || c.id, c.id);
+      await db.query('UPDATE categories SET slug=? WHERE id=?', [slug, c.id]);
+    }
+    await db.query(
+      "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_cat_slug_v1','1')"
+    );
+    console.log(`[migrate] category slugs populated: ${noSlug.length}`);
   }
 }
 
