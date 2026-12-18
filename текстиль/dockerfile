@@ -1,15 +1,17 @@
 FROM node:20-alpine
 WORKDIR /app
 
-ENV NODE_ENV=production
+# Владелец рабочей директории — node. Без -R, только корень /app.
+RUN mkdir -p frontend/uploads && chown node:node /app /app/frontend/uploads
 
-COPY package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
-
-COPY . .
-
-RUN mkdir -p frontend/uploads && chown -R node:node /app
+# Уже под node — все файлы, что создаст npm/COPY, будут его же
 USER node
 
-EXPOSE 3000
+# Зависимости — тяжёлый слой, редко меняется, кэшируется
+COPY --chown=node:node package*.json ./
+RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
+
+# Исходники — меняются часто, но слой дешёвый (только copy)
+COPY --chown=node:node . .
+
 CMD ["node", "server.js"]
