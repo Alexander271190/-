@@ -92,7 +92,8 @@ r.post('/', authenticate, requirePermission('products.create'), async (req, res)
   d.id = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   if (!d.art) d.art = 'whiteFold';
 
-  if (!d.slug && d.title) d.slug = await uniqueSlug('products', d.title);
+  if (d.slug) d.slug = await uniqueSlug('products', d.slug);
+  else if (d.title) d.slug = await uniqueSlug('products', d.title);
   if (!d.sku) d.sku = (d.slug || '').toUpperCase().slice(0, 64);
   if (!d.status) d.status = 'published';
 
@@ -186,7 +187,8 @@ r.put('/:id', authenticate, requirePermission('products.edit'), async (req, res)
   if (d.title && d.title !== src.title && !d.slug) {
     d.slug = await uniqueSlug('products', d.title, req.params.id);
   }
-
+  
+  if (d.slug) d.slug = await uniqueSlug('products', d.slug, req.params.id);
   const cols = Object.keys(d);
   if (!cols.length) return res.status(400).json({ error: 'Нет полей' });
 
