@@ -29,13 +29,13 @@ services:
       PORT: 3000
       TZ: UTC
       NODE_ENV: production
-      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_URL: ${APP_URL:-http://5.189.243.15:8443}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-tehtextil}
       DB_USER: ${DB_USER:-tehtextil}
       DB_PASSWORD: ${DB_PASSWORD:-tt_pass_2026}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      JWT_SECRET: ${JWT_SECRET:-tt_jwt_secret_2026_change_me}
       JWT_TTL: 12h
       AUDIT_LOG_RETENTION_DAYS: 90
     expose:
