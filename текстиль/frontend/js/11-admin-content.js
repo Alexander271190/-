@@ -105,10 +105,6 @@ function renderContentSection(){
   const c = C(), d = D();
   $('#adminContent').innerHTML = `<h2>Контент и доставка</h2><div class="sec-desc">Тексты главной страницы, преимущества B2B, варианты доставки.</div>
     <form onsubmit="saveContentSettings(event)">
-      <div class="admin-card"><h3>Уведомление о ценах</h3><div class="form-grid">
-        <label class="form-field full">Текст уведомления<input type="text" id="cRateNotice" value="${esc(c.rateNotice||'')}"></label>
-        <label class="form-field full">Правая подпись<input type="text" id="cRateNoticeRight" value="${esc(c.rateNoticeRight||'')}"></label>
-      </div></div>
       <div class="admin-card"><h3>Главный экран (Hero)</h3><div class="form-grid">
         <label class="form-field full">Плашка<input type="text" id="cHeroTag" value="${esc(c.heroTag||'')}"></label>
         <label class="form-field full">Заголовок H1<textarea id="cHeroTitle">${esc(c.heroTitle||'')}</textarea></label>
@@ -133,7 +129,6 @@ async function saveContentSettings(e){
   e.preventDefault();
   const c = C();
   const content = {
-    rateNotice: $('#cRateNotice').value.trim(), rateNoticeRight: $('#cRateNoticeRight').value.trim(),
     heroTag: $('#cHeroTag').value.trim(), heroTitle: $('#cHeroTitle').value.trim(), heroSubtitle: $('#cHeroSubtitle').value.trim(),
     heroFeatures: lines($('#cHeroFeatures').value),
     heroBtn1: $('#cHeroBtn1').value.trim(), heroBtn2: $('#cHeroBtn2').value.trim(),
