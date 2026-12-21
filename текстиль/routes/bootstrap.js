@@ -12,13 +12,15 @@ const sp = s => {
 
 // --- Админский bootstrap (полные настройки, все сущности) ---
 r.get('/', authenticate, async (req, res) => {
-  const [settings, cats, prods, slides, pages] = await Promise.all([
+  const [settings, cats, prods, slides, pages, notices] = await Promise.all([
     getAllSettings(),
     db.query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC'),
     db.query('SELECT * FROM products ORDER BY sort_order ASC, created_at ASC'),
     db.query('SELECT * FROM slides ORDER BY sort_order ASC, id ASC'),
-    db.query('SELECT * FROM pages ORDER BY sort_order ASC, title ASC')
+    db.query('SELECT * FROM pages ORDER BY sort_order ASC, title ASC'),
+    db.query('SELECT * FROM notices ORDER BY sort_order ASC, id ASC')
   ]);
+
 
   // Отсечь секреты для не-суперадмина
   let outSettings = settings;
@@ -41,7 +43,8 @@ r.get('/', authenticate, async (req, res) => {
       recommended: !!p.recommended
     })),
     slides: slides.map(s => ({ ...s, active: !!s.active })),
-    pages
+    pages,
+    notices
   });
 });
 
@@ -69,15 +72,20 @@ r.get('/public', async (req, res) => {
     tech: pubTech
   };
 
-  const [cats, prods, slides, pages] = await Promise.all([
+  const [cats, prods, slides, pages, notices] = await Promise.all([
     db.query('SELECT * FROM categories WHERE enabled=1 ORDER BY sort_order ASC, name ASC'),
     db.query("SELECT * FROM products WHERE status='published' ORDER BY sort_order ASC, created_at ASC"),
     db.query(`SELECT * FROM slides WHERE active=1
       AND (start_at IS NULL OR start_at <= NOW())
       AND (end_at   IS NULL OR end_at   >= NOW())
       ORDER BY sort_order ASC, id ASC`),
-    db.query('SELECT id,slug,title,sort_order FROM pages WHERE active=1 ORDER BY sort_order ASC')
+    db.query('SELECT id,slug,title,sort_order FROM pages WHERE active=1 ORDER BY sort_order ASC'),
+    db.query(`SELECT * FROM notices WHERE enabled=1
+      AND (starts_at IS NULL OR starts_at <= NOW())
+      AND (ends_at   IS NULL OR ends_at   >= NOW())
+      ORDER BY sort_order ASC, id ASC`)
   ]);
+
 
   res.json({
     settings: pubSettings,
@@ -91,7 +99,8 @@ r.get('/public', async (req, res) => {
       recommended: !!p.recommended
     })),
     slides: slides.map(sl => ({ ...sl, active: !!sl.active })),
-    pages
+    pages,
+    notices
   });
 });
 
