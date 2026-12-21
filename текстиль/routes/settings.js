@@ -18,7 +18,14 @@ const SECTION_PERM = {
   slider: 'slider.edit'
 };
 
-r.get('/', authenticate, async (req, res) => res.json(await getAllSettings()));
+r.get('/', authenticate, async (req, res) => {
+  const s = await getAllSettings();
+  if (req.user.role === 'superadmin') return res.json(s);
+  const tech = { ...(s.tech || {}) };
+  delete tech.smtp;
+  delete tech.telegram;
+  return res.json({ ...s, tech });
+});
 
 r.put('/', authenticate, async (req, res) => {
   const body = req.body || {};
