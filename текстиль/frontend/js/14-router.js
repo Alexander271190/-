@@ -2,6 +2,7 @@ window.navigate = function(path, {replace=false}={}) {
   if (replace) history.replaceState(null, '', path);
   else history.pushState(null, '', path);
   renderRoute();
+  renderNotices();
 };
 
 window.renderRoute = async function(){
