@@ -28,8 +28,9 @@ function pick(b) {
  }
   if (Array.isArray(b.specs)) o.specs = JSON.stringify(b.specs);
   else if (typeof b.specs === 'string') o.specs = JSON.stringify(b.specs.split(',').map(x => x.trim()).filter(Boolean));
-   if (Array.isArray(b.gallery)) o.gallery = JSON.stringify(b.gallery);
+  if (Array.isArray(b.gallery)) o.gallery = JSON.stringify(b.gallery);
   return o;
+}
 
 // --- Список (админка) ---
 r.get('/', authenticate, requirePermission('products.view'), async (req, res) => {
