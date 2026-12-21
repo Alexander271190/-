@@ -1,0 +1,495 @@
+Мелкие замечания
+services/image.js — нет .rotate() → EXIF-повернутые фото с телефона показываются боком. Добавить sharp(buffer).rotate() до resize.
+
+services/image.js — нет ограничения по высоте. Картинка 500×20000 → ресайз по ширине → 1600×64000. Добавить .resize({ width: 1600, height: 2000, fit: 'inside', withoutEnlargement: true }).
+
+routes/upload.js — fs.writeFileSync (блокирующий) в async-роуте. Заменить на fs.promises.writeFile.
+
+routes/upload.js — если INSERT INTO media упал, файл на диске остаётся сиротой. Удалять в catch.
+
+routes/users.js PUT /:id — name || u.name: строка ' ' пройдёт как truthy. Использовать (name && String(name).trim()) || u.name.
+
+10-admin-products.js — moveProduct disabled-логика по индексу в отфильтрованном списке. Проверять по state.products (или отключить стрелки при активном поиске).
+
+server.js — cors() открыт для всех. Сузить до origin: process.env.APP_URL (если фронт и бэк на одном домене — можно вообще убрать).
+
+20-admin-backup.js — confirm('Импортировать настройки?') вводит в заблуждение: импортируются ещё categories, products, slides, pages с перезаписью по PK. Уточнить текст: «Импортировать данные (настройки, товары, категории, слайды, страницы)? Текущие записи с совпадающими ID будут перезаписаны.»
+
+routes/orders.js — notifyNewOrder fire-and-forget. Упало — только console.error. Можно писать в notifications в одном месте и там же ретраить по cron.
+
+2. Что можно заложить на будущее
+Архитектурные «заготовки» (сделать сейчас, пока дёшево)
+Фича	Что заложить	Сложность
+Транзакции в заказах	items — отдельная таблица order_items(order_id, product_id, title, qty, price, unit). Сейчас LONGTEXT с JSON — не поискать по товару, не посчитать статистику	S
+История цен	product_price_history(product_id, old_price, new_price, changed_by, changed_at) — триггер в PUT /:id	S
+Soft delete	deleted_at TIMESTAMP NULL в products, categories, pages. Удаление = UPDATE, restore = UPDATE, физическое удаление — крон раз в месяц	S
+Idempotency key для заказов	Заголовок Idempotency-Key в POST /api/orders → таблица idempotency_keys(key, response, created_at). Защита от двойного клика на «Отправить»	S
+Роли — сущности	Уже есть. Добавить roles.priority INT для сортировки в UI	XS
+Медиа — в S3/MinIO	Сейчас локальный uploads/. При росте — боль. Абстракция storage.write(buffer, ext) уже сейчас (интерфейс), потом заменить реализацию	S
+Очередь уведомлений	notifications уже есть. Добавить attempts INT, next_retry_at, крон раз в 5 мин ретраит status='error'	S
+Аудит с диффом	audit_log.details — уже строка. Писать туда JSON: {before: {...}, after: {...}} для PUT-эндпоинтов	S
+Настройки — по типам	Zod-схема на tech, general, content, etc. Сейчас — «что прислал клиент, то и записалось». Валидация через z.object({...}).parse(body)	S
+Webhooks	При смене статуса заказа — POST на внешние URL (1С, CRM). Хорошо ложится на существующую audit_log-подобную модель	M
+Прайс-лист PDF/Excel	Сейчас CSV на клиенте. Серверный GET /api/products/export.xlsx через exceljs или xlsx — для B2B клиентов это «маст-хэв»	S
+Уведомления о наличии	Кнопка «Сообщить, когда будет» → таблица stock_subscriptions(product_id, email, notified_at). Крон при in_stock: 0→1	S
+SEO-микроразметка в JSON-LD	Уже есть для Product. Добавить для Organization (в renderWithMeta на /), BreadcrumbList на каталоге/товаре	S
+CSP	helmet({ contentSecurityPolicy: false }) — отключено. Включить с nonce для inline-скриптов (сейчас их много, но при переезде на Vue — самое время)	M
+2FA	TOTP через speakeasy. users.totp_secret, users.totp_enabled. Для суперадмина — обязательно	M
+Продуктовые (по B2B-специфике)
+Заказ в 1 клик из истории: «Повторить заказ №TT-XXX» — POST /api/orders/from/:orderNum копирует items
+
+Сравнение товаров: state.compare: string[], drawer сбоку, таблица характеристик
+
+Избранное: state.favorites: string[] в localStorage, кнопка ★ на карточке
+
+Опт-калькулятор: «Сколько рулонов в фуре?» — поле в товаре + счётчик на странице
+
+Документы к товару: сертификаты, ГОСТы — таблица product_documents(product_id, name, url, mime)
+
+Остатки: product_stock.product_id, warehouse_id, qty, reserved, updated_at — реальные остатки по складам (сейчас только in_stock: boolean)
+
+Уведомления в Telegram-бот — уже есть sendTelegram, но только для новых заказов. Расширить: смена статуса, новый комментарий
+
+3. План миграции: Vue + TypeScript
+Согласен с логикой: пока кода ~5–6k LOC и проект не на проде — это лучший момент. Через полгода будет 15–20k LOC, 10k строк переписывать — больно, а заказчик уже будет «дёргать» за фичи.
+
+Порядок: бэкенд → фронтенд. Причины:
+
+Бэкенд — фундамент. Типы Settings, Product, Order нужны и Vue-фронту.
+
+Бэкенд-миграция — быстрая (2–3 дня), не ломает UX, можно катить на прод частями.
+
+Пока бэк на TS, можно спокойно писать фронт-миграцию, имея стабильный контракт.
+
+Этап 0. Подготовка (0.5 дня)
+Заморозить фичи. С сегодня — только багфиксы. Всё новое — после миграции.
+
+Создать ветку migration/ts-vue. main — рабочая версия.
+
+Зафиксировать API-контракт. Прогнать curl по всем эндпоинтам, сохранить примеры JSON в docs/api-examples/. Это будет референс для TS-типов и Vue-клиента.
+
+Бэкап БД — mysqldump > dump-YYYYMMDD.sql.
+
+Этап 1. Бэкенд на TypeScript (2–3 дня)
+1.1 Инфраструктура (полдня)
+bash
+npm i -D typescript @types/node @types/express @types/bcryptjs @types/jsonwebtoken \
+         @types/multer @types/cors @types/compression tsx
+tsconfig.json:
+
+json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*"]
+}
+package.json scripts:
+
+json
+{
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  }
+}
+Структура — перенести в src/:
+
+text
+src/
+  server.ts
+  db/
+  middleware/
+  routes/
+  services/
+  utils/
+  types/
+    entities.ts      ← Product, Category, Slide, Page, User, Order, Media, Role
+    settings.ts      ← Settings, Tech, General, Content, Visibility, CardSettings
+    express.d.ts     ← declare module 'express' { interface Request { user: ...; permissions: Set<string> } }
+1.2 Типы (день)
+types/entities.ts — определить, что возвращает БД:
+
+ts
+export interface User {
+  id: number;
+  login: string;
+  name: string;
+  role: string;           // VARCHAR(64) — может быть slug кастомной роли
+  role_id: number | null;
+  active: 0 | 1;
+  token_version: number;
+  email: string | null;
+  last_login: Date | null;
+  last_ip: string | null;
+}
+
+export interface Product {
+  id: string;
+  title: string;
+  category_id: string | null;
+  price: number | null;
+  unit: string;
+  roll: string | null;
+  density: string | null;
+  width: string | null;
+  badge: string | null;
+  specs: string[];        // распарсенный JSON
+  gallery: string[];      // распарсенный JSON
+  description: string | null;
+  image: string | null;
+  image_alt: string | null;
+  art: string;
+  in_stock: boolean;      // конвертировать при отдаче
+  recommended: boolean;
+  sort_order: number;
+  slug: string | null;
+  sku: string | null;
+  status: 'draft' | 'published';
+  seo_title: string | null;
+  seo_description: string | null;
+}
+types/settings.ts — зеркало SETTINGS из seed.js:
+
+ts
+export interface Tech {
+  siteTitle: string;
+  metaDescription: string;
+  customCss: string;
+  analyticsCode: string;
+  maintenanceMode: boolean;
+  maintenanceText: string;
+  showRecommended: boolean;
+  ordersEnabled: boolean;
+  recommendedTitle: string;
+  recommendedCount: number;
+  smtp: { host: string; port: number; user: string; pass: string; from: string; to: string };
+  telegram: { token: string; chatId: string };
+  uploadMaxMb: number;
+  seo: { siteTitle: string; metaDescription: string; ogImage: string; sitemapEnabled: boolean; robotsEnabled: boolean };
+  [key: string]: unknown;
+}
+
+export interface Settings {
+  general: General;
+  content: Content;
+  delivery: Delivery;
+  colors: { primary: string; accent: string };
+  visibility: Visibility;
+  slider: Slider;
+  cardSettings: CardSettings;
+  tech: Tech;
+  homeSections: { id: string; visible: boolean }[];
+}
+types/express.d.ts — расширить Request:
+
+ts
+import 'express';
+declare global {
+  namespace Express {
+    interface Request {
+      user?: { id: number; login: string; name: string; role: string; role_id: number | null; token_version: number };
+      permissions?: Set<string>;
+    }
+  }
+}
+Права — как union:
+
+ts
+export const PERMISSIONS = [
+  { key: 'products.view', label: '...', group: 'products' },
+  // ...
+] as const;
+export type PermissionKey = typeof PERMISSIONS[number]['key'];
+Тогда requirePermission(key: PermissionKey) — опечатка в строке станет ошибкой компиляции.
+
+1.3 Конвертация (день-полтора)
+По порядку, чтобы на каждом шаге tsc --noEmit был зелёным:
+
+db/pool.ts, db/index.ts — query<T>(sql, params): Promise<T[]> с дженериком
+
+utils/*.ts — slug, sanitizeHtml, audit, db-helper, settings-cache, seoHtml, cleanup
+
+middleware/auth.ts, middleware/rbac.ts
+
+services/*.ts — image, notify
+
+routes/*.ts — по одному: auth → categories → products → …
+
+db/schema.ts, db/seed.ts
+
+server.ts
+
+Заодно исправить баги из раздела 1 — пока файлы в руках, IDE подсветит несоответствия (например, d.id пропущенный точно вылезет при типизации pick() → Partial<Product> → INSERT).
+
+1.4 Сборка и деплой
+Dockerfile:
+
+dockerfile
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY src ./src
+COPY tsconfig.json ./
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+COPY frontend ./frontend
+# ... остальное
+CMD ["node", "dist/server.js"]
+Проверка: npm run typecheck, npm run build, docker compose up. Все эндпоинты через curl → ответы совпадают с docs/api-examples/.
+
+Итог этапа 1: тот же функционал, но бэк на TS. Заказчик ничего не заметил. Ветка мержится в main.
+
+Этап 2. Фронтенд на Vue 3 + TypeScript (1,5–2 недели)
+2.1 Инфраструктура (1 день)
+Выбор стека:
+
+Vue 3 (Composition API) — реактивность, defineComponent + <script setup lang="ts">
+
+Vite — сборка, дев-сервер, HMR
+
+Pinia — стейт (state.user, state.products, state.cart, state.settings)
+
+Vue Router — SPA-роутинг (замена 14-router.js)
+
+VueUse — утилиты (useLocalStorage, useEventListener, useIntersectionObserver)
+
+Quill 2 — оставить (уже есть), обернуть в @vueup/vue-quill или свой компонент
+
+frontend/ → новая структура:
+
+text
+frontend/
+  src/
+    main.ts
+    App.vue
+    router/index.ts
+    stores/
+      settings.ts    ← Pinia store для settings
+      catalog.ts     ← products, categories, filters
+      cart.ts        ← cart, orders
+      auth.ts        ← user, permissions
+      admin.ts       ← admin section state
+    api/
+      client.ts      ← axios/fetch wrapper с токеном
+      products.ts    ← типизированные методы
+      orders.ts
+      settings.ts
+    components/
+      site/          ← публичные компоненты
+        Header.vue
+        Slider.vue
+        Hero.vue
+        ProductCard.vue
+        Catalog.vue
+        ProductModal.vue
+        CartDrawer.vue
+        Footer.vue
+      admin/
+        AdminPanel.vue
+        ProductsTable.vue
+        ProductEditor.vue
+        OrdersTable.vue
+        // ... по разделам
+      ui/
+        Modal.vue
+        Toast.vue
+        Button.vue
+    pages/
+      HomePage.vue
+      CatalogPage.vue
+      ProductPage.vue
+      StaticPage.vue
+    composables/
+      useQuill.ts
+      useToast.ts
+  index.html
+  vite.config.ts
+  tsconfig.json
+  package.json
+2.2 Что куда переезжает
+Сейчас	Куда
+00-constants.js (ART_SVG, SLIDE_ARTS)	src/constants/art.ts — как объекты или SVG-компоненты
+01-config.js (ADMIN_SECTIONS)	src/constants/admin.ts
+02-utils.js	src/utils/index.ts + api/client.ts
+03-api.js	src/api/client.ts (fetch + interceptors) + модули products.ts, orders.ts, …
+04-state.js	Pinia stores: useSettingsStore, useAuthStore, useCatalogStore
+05-auth.js	stores/auth.ts + composables/useLogin.ts
+06-render-site.js	App.vue + компоненты — реактивность сама обновит
+07-slider.js	components/site/Slider.vue
+08-catalog.js	components/site/Catalog.vue + ProductCard.vue + stores/catalog.ts
+09-admin-core.js	components/admin/AdminPanel.vue + stores/admin.ts
+10–12, 17–20 (админка)	Компоненты по разделам — по одному на ADMIN_SECTIONS
+13-init.js	main.ts
+14-router.js	router/index.ts
+15-product-page.js	pages/ProductPage.vue
+16-pages.js	pages/StaticPage.vue
+index.html	frontend/index.html (с <div id="app">)
+style.css + css/*	src/styles/ — импорт в main.ts
+2.3 SSR-мета (важно для SEO)
+Сейчас server.js через renderWithMeta вставляет <title>, og:*, canonical, jsonLd для /tovar/:slug, /katalog/:slug, /p/:slug. В Vue SPA это ломается: браузер получит HTML с правильными мета, но при клиентской навигации Vue Router мета не обновит (или обновит, но краулеры читают исходный HTML).
+
+Варианты:
+
+A. Минимальный (рекомендую) — оставить серверную инъекцию, добавить клиентскую:
+
+server.js продолжает вставлять мета в index.html перед отдачей — для /tovar/:slug, /katalog/:slug, /p/:slug (уже работает).
+
+В Vue Router на afterEach — обновлять document.title и <meta name="description"> через composable useSeoMeta(). Это не ломает SSR-мета (браузер получит правильные сразу, Vue потом «обновит» их на те же значения), но при клиентской навигации мета тоже будет актуальной.
+
+index.html — <div id="app"> вместо статической разметки. Сервер отдаёт его с инъекцией.
+
+B. Nuxt 3 — полноценный SSR. Дороже (неделя+), но правильнее. Отложить на потом, если SEO станет критичным.
+
+Выбираем A — быстро, без рисков.
+
+2.4 Quill в Vue
+Quill уже работает через el._quill. В Vue:
+
+vue
+<script setup lang="ts">
+import { ref, onMounted, watch } from 'vue';
+import Quill from 'quill';
+import 'quill/dist/quill.snow.css';
+
+const props = defineProps<{ modelValue: string }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+
+const el = ref<HTMLDivElement>();
+let quill: Quill | null = null;
+
+onMounted(() => {
+  if (!el.value) return;
+  quill = new Quill(el.value, { theme: 'snow', modules: { toolbar: [...] } });
+  if (props.modelValue) quill.clipboard.dangerouslyPasteHTML(props.modelValue);
+  quill.on('text-change', () => emit('update:modelValue', quill!.root.innerHTML));
+});
+
+watch(() => props.modelValue, (val) => {
+  if (quill && val !== quill.root.innerHTML) quill.clipboard.dangerouslyPasteHTML(val);
+});
+</script>
+
+<template><div ref="el"></div></template>
+2.5 Порядок миграции компонентов
+Не переписывать всё сразу! По кусочкам:
+
+Каркас (App.vue + router + stores + api). Публичная часть рендерится заглушкой.
+
+Публичная часть — по секциям: Header → Slider → Hero → Catalog → ProductCard → Footer. Каждый компонент — независимый.
+
+Страницы — ProductPage.vue, StaticPage.vue.
+
+Админка — самая большая. По разделам:
+
+admin/Products — 1-й (там Quill)
+
+admin/Orders — 2-й (простая таблица)
+
+admin/Settings — 3-й (формы)
+
+admin/Roles, admin/Users, admin/Logs, admin/Backup — последними
+
+styles/ — перенести как есть, поправить импорты.
+
+Правило: после каждого компонента — npm run build + визуальная проверка. Не переносить 10 компонентов сразу.
+
+2.6 Деплой
+Dockerfile — multi-stage:
+
+dockerfile
+# Frontend build
+FROM node:20-alpine AS frontend
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+# → frontend/dist/
+
+# Backend build
+FROM node:20-alpine AS backend
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY src ./src
+COPY tsconfig.json ./
+RUN npm run build
+# → dist/
+
+# Final
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=backend /app/dist ./dist
+COPY --from=frontend /app/frontend/dist ./frontend/dist
+COPY --from=backend /app/frontend/index.html ./frontend/index.html
+CMD ["node", "dist/server.js"]
+server.js теперь раздаёт frontend/dist как статику (JS/CSS бандлы) + frontend/index.html (с инъекцией мета).
+
+Nginx: tehtextil.conf — без изменений. location / → app:3000 → всё работает.
+
+2.7 Проверка
+npm run typecheck на бэке и фронте — зелёный
+
+Все страницы: /, /katalog, /katalog/:slug, /tovar/:slug, /p/:slug — рендерятся
+
+Админка: все разделы, форма товара с Quill, заявки, настройки, роли, пользователи, бэкапы
+
+SEO: curl -s /tovar/p2 | grep title — правильный <title>
+
+Мобильная вёрстка — не сломалась
+
+docker compose up — всё поднимается
+
+Таймлайн (реалистичный)
+Этап	Дни	Что
+0. Подготовка	0.5	Ветка, бэкапы, API-контракт
+1. Бэк на TS	2–3	Инфра + типы + конвертация + фиксы багов
+2.1. Фронт-инфра	1	Vite + Vue + Pinia + Router + api-client
+2.2. Публичная часть	3–4	Header, Slider, Hero, Catalog, ProductPage, StaticPage
+2.3. Админка	4–5	По разделам, начиная с Products
+2.4. Полировка	1–2	Quill, модалки, стили, баги
+Итого	~2–3 недели	Рабочий спринт одного разработчика
+Буфер на непредвиденное — +30% → 3–4 недели.
+
+Что важно не потерять при миграции
+d.id в products.js — восстановить в первую очередь (до миграции вообще).
+
+Права — модель role_permissions + requirePermission(key) — сохранить один в один.
+
+Quill-контент — sanitize-html уже стоит на бэке, оставить как есть.
+
+renderWithMeta — сохранить для SSR-мета.
+
+Комментарии-подсказки в коде (// ВАЖНО: /export.csv объявлен ДО /:id) — перенести в TS, они полезны.
+
+Одноразовые миграции (_migration_slug_v2, _migration_cat_slug_v1, _migration_content_html_v1) — оставить в schema.ts, они идемпотентны.
+
+Резюме
+Вопрос	Ответ
+Критический баг сейчас	products.js POST / — потеряна генерация id. Исправить немедленно.
+Vue сейчас?	Да, пока 5–6k LOC. Через полгода будет 15–20k — больно.
+TS сейчас?	Да, обязательно. На бэке — 2–3 дня. На фронте — «бесплатно» с Vue.
+Порядок	Бэк TS → стабилизация → фронт Vue. Не наоборот.
+SSR-мета	Оставить серверную инъекцию + добавить клиентскую через composable.
+Сроки	3–4 недели реально, если не отвлекаться на фичи.
+Главное — заморозить новые фичи на время миграции. Иначе получится «переезжаю и одновременно строю» — классический способ не закончить ни то, ни другое.
