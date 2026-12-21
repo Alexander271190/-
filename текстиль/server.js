@@ -38,7 +38,7 @@ app.get('/', async (req, res, next) => {
 app.use(express.static(path.join(__dirname, 'frontend')));
 
 ['auth','bootstrap','products','categories','slides','settings','users','orders',
- 'upload','log','roles','media','pages','backup']
+ 'upload','log','roles','media','pages','backup','notices']
   .forEach(n => app.use('/api/' + n, require('./routes/' + n)));
 
 // seo — отдельно, на корень: /robots.txt и /sitemap.xml
