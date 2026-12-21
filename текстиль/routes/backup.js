@@ -34,6 +34,17 @@ r.post('/import', async (req, res, next) => {
         const rows = data[t];
         if (!Array.isArray(rows) || !rows.length) continue;
         for (const row of rows) {
+       // 6.5 — защита от slug-конфликта в products
+        if (t === 'products' && row.slug) {
+         const [dup] = await conn.query(
+          'SELECT id FROM products WHERE slug=? AND id<>?',
+           [row.slug, row.id]
+          );
+         if (dup.length) {
+          console.warn('[import] slug conflict, skip:', row.id, row.slug);
+          continue;
+        }
+      }
           const cols = Object.keys(row).filter(c => SAFE_COL.test(c));
           if (!cols.length) continue;
           const placeholders = cols.map(() => '?').join(',');
