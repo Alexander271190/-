@@ -20,8 +20,6 @@
 .notice-text strong { font-weight: 700; }
 .notice-right { white-space: nowrap; opacity: .9; }
 .notice a { color: inherit; text-decoration: underline; font-weight: 700; }
-.notice-inner{flex-direction:column;align-items:flex-start;gap:4px}
-.notice-right{white-space:normal}
 
 /* Шапка */
 .header{background:var(--bg-card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40;box-shadow:var(--shadow-sm)}
@@ -235,6 +233,8 @@
   .product-modal-grid{grid-template-columns:1fr}
   .rfq-mini-form{grid-template-columns:1fr}
   .b2b-grid,.footer-grid{grid-template-columns:1fr}
+  .notice-inner{flex-direction:column;align-items:flex-start;gap:4px}
+  .notice-right{white-space:normal}
 }
 
 /* Страница товара */
