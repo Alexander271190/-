@@ -356,3 +356,5 @@ body.view-catalog #b2bStrip{display:none!important}
   white-space: pre-wrap;
   overflow-x: auto;
 }
+
+.pp-description h1 { font-size: 20px; color: var(--green-900); margin: 14px 0 8px; }
