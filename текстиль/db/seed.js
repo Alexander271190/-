@@ -142,10 +142,14 @@ async function seedInitialData() {
   // --- Категории ---
   const c = await db.query('SELECT COUNT(*) c FROM categories');
   if (Number(c[0].c) === 0) {
+    const { uniqueSlug } = require('../utils/slug');
     for (let i = 0; i < CATEGORIES.length; i++) {
-      await db.query('INSERT INTO categories (id,name,sort_order) VALUES (?,?,?)', [CATEGORIES[i].id, CATEGORIES[i].name, i + 1]);
+      const slug = await uniqueSlug('categories', CATEGORIES[i].name, CATEGORIES[i].id);
+      await db.query('INSERT INTO categories (id,name,sort_order,slug) VALUES (?,?,?,?)',
+        [CATEGORIES[i].id, CATEGORIES[i].name, i + 1, slug]);
     }
   }
+
 
   // --- Товары ---
   const pCount = await db.query('SELECT COUNT(*) c FROM products');
@@ -232,11 +236,12 @@ async function seedInitialData() {
   const pagesCount = await db.query('SELECT COUNT(*) c FROM pages');
   if (Number(pagesCount[0].c) === 0) {
     const PAGES = [
-      { slug: 'about',    title: 'О компании',               sort: 1, content: '# О компании\n\nООО «ТехТекстиль» — поставщик текстиля и хозтоваров в Красноярске.' },
-      { slug: 'delivery', title: 'Доставка и оплата',        sort: 2, content: '## Доставка\n\nОтгрузка со склада в Красноярске, отправка ТК по РФ.' },
-      { slug: 'privacy',  title: 'Политика обработки ПДн',   sort: 3, content: 'Политика в отношении обработки персональных данных.' },
-      { slug: 'offer',    title: 'Договор оферты',           sort: 4, content: 'Публичная оферта на поставку товаров.' }
+      { slug: 'about',    title: 'О компании',             sort: 1, content: '<h1>О компании</h1><p>ООО «ТехТекстиль» — поставщик текстиля и хозтоваров в Красноярске.</p>' },
+      { slug: 'delivery', title: 'Доставка и оплата',      sort: 2, content: '<h2>Доставка</h2><p>Отгрузка со склада в Красноярске, отправка ТК по РФ.</p>' },
+      { slug: 'privacy',  title: 'Политика обработки ПДн', sort: 3, content: '<p>Политика в отношении обработки персональных данных.</p>' },
+      { slug: 'offer',    title: 'Договор оферты',         sort: 4, content: '<p>Публичная оферта на поставку товаров.</p>' }
     ];
+
     for (const pg of PAGES) {
       const id = 'pg_' + pg.slug;
       await db.query('INSERT INTO pages (id,slug,title,content,sort_order,active) VALUES (?,?,?,?,?,1)',
