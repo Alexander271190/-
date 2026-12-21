@@ -176,7 +176,8 @@ async function deleteUser(id){
 /* Журнал */
 async function renderLogsSection(){
   const logs = await api.request('/log?limit=200');
-  $('#adminContent').innerHTML = `<div class="admin-toolbar"><div><h2>Журнал действий</h2><div class="sec-desc">Последние 200 действий.</div></div><button class="btn-admin-danger" onclick="clearLogs()">Очистить</button></div>
+  const canClear = state.user.role === 'superadmin';
+  $('#adminContent').innerHTML = `<div class="admin-toolbar"><div><h2>Журнал действий</h2><div class="sec-desc">Последние 200 действий.</div></div>${canClear ? '<button class="btn-admin-danger" onclick="clearLogs()">Очистить</button>' : ''}</div>
     <div class="admin-card" style="padding:0;overflow-x:auto;"><table class="admin-table">
       <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Детали</th></tr></thead>
       <tbody>${logs.length?logs.map(l=>`<tr><td style="white-space:nowrap;">${new Date(l.created_at).toLocaleString('ru-RU')}</td><td>${esc(l.user_name||'')}</td><td><strong>${esc(l.action)}</strong></td><td>${esc(l.details||'')}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted);">Пусто</td></tr>'}</tbody>
