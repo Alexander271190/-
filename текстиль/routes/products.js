@@ -89,6 +89,10 @@ r.get('/export', authenticate, requirePermission('products.export'), async (req,
   for (const p of rows) {
     lines.push(header.map(k => cell(p[k])).join(';'));
   }
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="products-export.csv"');
+  res.send('\uFEFF' + lines.join('\n'));
+});
 
 
 // --- Создание ---
