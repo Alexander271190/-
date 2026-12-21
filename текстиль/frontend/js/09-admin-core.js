@@ -22,6 +22,7 @@ function renderAdminSection(){
     case 'products': renderProductsSection(); break;
     case 'categories': renderCategoriesSection(); break;
     case 'slider': renderSliderSection(); break;
+    case 'notices': renderAdminNotices(); break;  
     case 'content': renderContentSection(); break;
     case 'orders': renderOrdersSection(); break;
     case 'pages': renderPagesSection(); break;
