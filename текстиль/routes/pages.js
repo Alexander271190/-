@@ -36,7 +36,7 @@ r.get('/', authenticate, requirePermission('pages.edit'), async (req, res, next)
 r.post('/', authenticate, requirePermission('pages.edit'), async (req, res, next) => {
   try {
     const { title, content='', slug, seo_title='', seo_description='', active=true, sort_order=0 } = req.body || {};
-    if (!title) return res.status(400).json({ error: 'Заголовок обязателен' });
+    if (!title || !String(title).trim()) return res.status(400).json({ error: 'Заголовок обязателен' });
     const s = await uniqueSlug('pages', slug || title);
     checkReserved(s);
     const cleanContent = sanitize(content);
