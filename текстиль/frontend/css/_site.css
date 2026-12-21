@@ -264,3 +264,95 @@ body.view-catalog #topSliderWrap,
 body.view-catalog #heroSection,
 body.view-catalog #recommendedSection,
 body.view-catalog #b2bStrip{display:none!important}
+
+.static-content img,
+.pp-description img,
+.modal-desc img { max-width: 100%; height: auto; border-radius: 8px; margin: 10px 0; display: block; }
+.static-content h1, .static-content h2, .static-content h3,
+.pp-description h2, .pp-description h3, .modal-desc h2, .modal-desc h3 { color: var(--green-900); margin: 14px 0 8px; }
+.static-content ul, .static-content ol,
+.pp-description ul, .pp-description ol,
+.modal-desc ul, .modal-desc ol { padding-left: 22px; margin: 10px 0; }
+.static-content li, .pp-description li, .modal-desc li { margin: 4px 0; }
+.static-content blockquote,
+.pp-description blockquote,
+.modal-desc blockquote { border-left: 3px solid var(--green-700); padding: 6px 14px; color: var(--text-muted); margin: 12px 0; background: var(--green-50); border-radius: 0 8px 8px 0; }
+.static-content table, .pp-description table, .modal-desc table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.static-content th, .static-content td,
+.pp-description th, .pp-description td,
+.modal-desc th, .modal-desc td { padding: 8px 10px; border: 1px solid var(--border); }
+.static-content a, .pp-description a, .modal-desc a { color: var(--green-800); text-decoration: underline; }
+
+
+/* ===== Quill-классы на витрине (align, indent, size, direction, code-block) ===== */
+.static-content .ql-align-center,
+.pp-description .ql-align-center,
+.modal-desc .ql-align-center,
+.static-content p.ql-align-center,
+.pp-description p.ql-align-center,
+.modal-desc p.ql-align-center { text-align: center; }
+
+.static-content .ql-align-right,
+.pp-description .ql-align-right,
+.modal-desc .ql-align-right,
+.static-content p.ql-align-right,
+.pp-description p.ql-align-right,
+.modal-desc p.ql-align-right { text-align: right; }
+
+.static-content .ql-align-justify,
+.pp-description .ql-align-justify,
+.modal-desc .ql-align-justify,
+.static-content p.ql-align-justify,
+.pp-description p.ql-align-justify,
+.modal-desc p.ql-align-justify { text-align: justify; }
+
+.static-content .ql-indent-1,
+.pp-description .ql-indent-1,
+.modal-desc .ql-indent-1 { padding-left: 2em; }
+.static-content .ql-indent-2,
+.pp-description .ql-indent-2,
+.modal-desc .ql-indent-2 { padding-left: 4em; }
+.static-content .ql-indent-3,
+.pp-description .ql-indent-3,
+.modal-desc .ql-indent-3 { padding-left: 6em; }
+.static-content .ql-indent-4,
+.pp-description .ql-indent-4,
+.modal-desc .ql-indent-4 { padding-left: 8em; }
+.static-content .ql-indent-5,
+.pp-description .ql-indent-5,
+.modal-desc .ql-indent-5 { padding-left: 10em; }
+.static-content .ql-indent-6,
+.pp-description .ql-indent-6,
+.modal-desc .ql-indent-6 { padding-left: 12em; }
+.static-content .ql-indent-7,
+.pp-description .ql-indent-7,
+.modal-desc .ql-indent-7 { padding-left: 14em; }
+.static-content .ql-indent-8,
+.pp-description .ql-indent-8,
+.modal-desc .ql-indent-8 { padding-left: 16em; }
+
+.static-content .ql-size-small,
+.pp-description .ql-size-small,
+.modal-desc .ql-size-small { font-size: 0.85em; }
+.static-content .ql-size-large,
+.pp-description .ql-size-large,
+.modal-desc .ql-size-large { font-size: 1.4em; }
+.static-content .ql-size-huge,
+.pp-description .ql-size-huge,
+.modal-desc .ql-size-huge { font-size: 1.8em; }
+
+.static-content .ql-direction-rtl,
+.pp-description .ql-direction-rtl,
+.modal-desc .ql-direction-rtl { direction: rtl; text-align: inherit; }
+
+.static-content pre.ql-syntax,
+.pp-description pre.ql-syntax,
+.modal-desc pre.ql-syntax {
+  background: #f4f6f5;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
