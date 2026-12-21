@@ -1,5 +1,12 @@
 const express = require('express');
 const db = require('../db');
+const rateLimit = require('express-rate-limit');
+const orderLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, max: 20,
+  standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Слишком много заявок. Повторите через 10 минут.' }
+});
+
 const { authenticate, requireRole, requirePermission } = require('../middleware/auth');
 const { logAction } = require('../utils/audit');
 const { notifyNewOrder } = require('../services/notify');
@@ -11,7 +18,7 @@ function safeItems(row) {
 }
 
 // POST / — публичное оформление заявки (без authenticate — намеренно)
-r.post('/', async (req, res) => {
+r.post('/', orderLimiter, async (req, res) => {
   const { company='', contact, phone='', email='', delivery='', items } = req.body || {};
   if (!contact || !contact.trim()) return res.status(400).json({ error: 'Контакт обязателен' });
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Корзина пуста' });
