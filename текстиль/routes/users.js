@@ -23,7 +23,9 @@ r.get('/', async (req, res) => {
 // --- Создание ---
 r.post('/', async (req, res) => {
   const { login, name, password, role, role_id, email, active } = req.body || {};
-  if (!login || !name || !password) return res.status(400).json({ error: 'Логин, имя и пароль обязательны' });
+  if (!login || !String(login).trim() || !name || !String(name).trim() || !password) {
+    return res.status(400).json({ error: 'Логин, имя и пароль обязательны' });
+  }
   if (password.length < 6) return res.status(400).json({ error: 'Пароль минимум 6 символов' });
 
   // Определяем роль: по role_id или по slug в поле role
