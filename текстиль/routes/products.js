@@ -136,6 +136,7 @@ r.post('/import', authenticate, requirePermission('products.import'), async (req
   await withTransaction(async c => {
     for (const it of items) {
       if (!it.title) continue;
+
       if (it.id) {
         const [exRows] = await c.query('SELECT id FROM products WHERE id=?', [it.id]);
         if (exRows.length) {
@@ -148,23 +149,30 @@ r.post('/import', authenticate, requirePermission('products.import'), async (req
           continue;
         }
       }
+
       const id = it.id || ('p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      // уникальный slug в рамках транзакции (c.query, не db.query)
-      let root = slugify(it.title) || 'item';
+
+      // ИСПРАВЛЕНИЕ: приоритет it.slug, затем it.title
+      let root = slugify(it.slug || it.title) || 'item';
       let slug = root, n = 1;
+
+      // Поиск уникального slug с исключением текущего id (чтобы не конфликтовать с самим собой при UPDATE)
       while (true) {
-        const [r] = await c.query('SELECT 1 FROM products WHERE slug=?', [slug]);
+        const [r] = await c.query('SELECT 1 FROM products WHERE slug=? AND id<>?', [slug, id]);
         if (!r.length) break;
         slug = root + '-' + (++n);
       }
+
       const cols = ['id','title','category_id','price','unit','roll','density','width','badge',
         'specs','description','image','image_alt','art','in_stock','recommended',
         'slug','sku','status','seo_title','seo_description','gallery','sort_order'];
+
       const specsVal = it.specs
         ? (typeof it.specs === 'string'
             ? JSON.stringify(it.specs.split(',').map(x => x.trim()).filter(Boolean))
             : JSON.stringify(it.specs))
         : null;
+
       const vals = [
         id, it.title, it.category_id, it.price ?? null, it.unit ?? 'рулон',
         it.roll ?? null, it.density ?? null, it.width ?? null, it.badge ?? null,
@@ -177,6 +185,7 @@ r.post('/import', authenticate, requirePermission('products.import'), async (req
         it.gallery ? JSON.stringify(it.gallery) : null,
         999 + created
       ];
+
       await c.query(
         `INSERT INTO products (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
         vals
@@ -184,10 +193,11 @@ r.post('/import', authenticate, requirePermission('products.import'), async (req
       created++;
     }
   });
+
   await logAction(req.user, 'Импорт товаров', `создано ${created}, обновлено ${updated}`, req.ip);
   res.json({ ok: true, created, updated });
 });
-
+  
 // --- Дублирование ---
 r.post('/:id/duplicate', authenticate, requirePermission('products.duplicate'), async (req, res) => {
   const rows = await db.query('SELECT * FROM products WHERE id=?', [req.params.id]);
