@@ -423,3 +423,23 @@
 .os-shipped{background:#e8f5e9;color:#2d6a4f}
 .os-cancelled{background:#fdecea;color:#b71c1c}
 @media print{.admin-topbar,.admin-nav,.modal-actions,.btn-admin-primary,.btn-admin-outline{display:none!important}.admin-modal{box-shadow:none;padding:0}}
+
+.ql-toolbar.ql-snow {
+  border-color: var(--border);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  background: #fff;
+  position: sticky; top: 0; z-index: 5;
+}
+.ql-container.ql-snow {
+  border-color: var(--border);
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+}
+.ql-editor { min-height: 280px; line-height: 1.55; }
+.ql-editor.ql-blank::before { color: var(--text-muted); font-style: normal; }
+.ql-snow .ql-stroke { stroke: var(--text-main); }
+.ql-snow .ql-fill { fill: var(--text-main); }
