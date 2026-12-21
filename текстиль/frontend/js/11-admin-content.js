@@ -27,7 +27,7 @@ async function deleteCategory(id){
 
 /* Слайдер */
 function renderSliderSection(){
-  if(!can('adminCanEditSlider')){ $('#adminContent').innerHTML = `<h2>Слайдер</h2><div class="sec-desc">Раздел отключён.</div>`; return; }
+  if(!can('slider.edit')){ $('#adminContent').innerHTML = `<h2>Слайдер</h2><div class="sec-desc">Раздел отключён.</div>`; return; }
   const cfg = SL(); const isSuper = state.user.role==='superadmin';
   $('#adminContent').innerHTML = `<div class="admin-toolbar"><div><h2>Слайдер на главной</h2><div class="sec-desc">Порядок можно менять стрелками.</div></div><button class="btn-admin-primary" onclick="openSlideEditor()">+ Добавить слайд</button></div>
     ${isSuper?`<form onsubmit="saveSliderSettings(event)" class="admin-card"><h3>Глобальные настройки слайдера</h3><div class="form-grid">
@@ -58,7 +58,7 @@ async function moveSlide(id, dir){
 async function deleteSlide(id){ if(!confirm('Удалить слайд?')) return; try{ await api.request('/slides/'+id,'DELETE'); await refreshAll(false); renderSliderSection(); showToast('Удалено'); } catch(e){ showToast(e.message); } }
 function openSlideEditor(id){
   const s = id ? state.slides.find(x=>x.id===id) : null;
-  const canUp = can('adminCanUploadImages');
+  const canUp = can('media.upload');
   const artOpts = Object.entries(SLIDE_ART_LABELS).map(([v,l]) => `<option value="${v}" ${(!s || (!s.image && (s.art||'cottonField')===v))?'selected':''}>${l}</option>`).join('');
   openAdminModal(`<button onclick="closeAdminModal()" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:18px;color:var(--text-muted);">×</button>
     <h3>${s?'Редактирование слайда':'Новый слайд'}</h3><div class="modal-sub">Фото заменяет стандартную иллюстрацию.</div>
