@@ -95,6 +95,7 @@ r.post('/', authenticate, requirePermission('products.create'), async (req, res)
   const d = pick(req.body || {});
   if (!d.title || !String(d.title).trim()) return res.status(400).json({ error: 'Название обязательно' });
   d.title = String(d.title).trim();
+  d.id = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   if (!d.art) d.art = 'whiteFold';
 
   if (d.slug) d.slug = await uniqueSlug('products', d.slug);
