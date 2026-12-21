@@ -82,13 +82,14 @@ r.get('/export', authenticate, requirePermission('products.export'), async (req,
   const rows = await db.query('SELECT * FROM products ORDER BY sort_order ASC');
   const header = ['id','slug','title','category_id','price','unit','roll','density','width','badge','in_stock','status','sku'];
   const lines = [header.join(';')];
+  const cell = v => {
+    const s = String(v ?? '');
+    return /^[=+\-@]/.test(s) ? `"'${s.replace(/"/g,'""')}"` : `"${s.replace(/"/g,'""')}"`;
+  };
   for (const p of rows) {
-    lines.push(header.map(k => `"${String(p[k] ?? '').replace(/"/g, '""')}"`).join(';'));
+    lines.push(header.map(k => cell(p[k])).join(';'));
   }
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="products-export.csv"');
-  res.send('\uFEFF' + lines.join('\n'));
-});
+
 
 // --- Создание ---
 r.post('/', authenticate, requirePermission('products.create'), async (req, res) => {
