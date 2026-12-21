@@ -173,36 +173,39 @@ async function seedInitialData() {
     }
   }
 
-  // --- Настройки: первичная вставка ---
-  for (const [k, v] of Object.entries(SETTINGS)) {
-    await db.query('INSERT IGNORE INTO settings (setting_key,setting_value) VALUES (?,?)', [k, JSON.stringify(v)]);
-  }
+  // --- Настройки: универсальная вставка/merge ---
+  // Новые поля из SETTINGS доложиваются в существующие секции,
+  // значения, уже заданные в БД, не затрагиваются
+  for (const [key, defaults] of Object.entries(SETTINGS)) {
+    const row = await db.query('SELECT setting_value FROM settings WHERE setting_key=?', [key]);
+    if (!row.length) {
+      await db.query('INSERT INTO settings (setting_key,setting_value) VALUES (?,?)',
+        [key, JSON.stringify(defaults)]);
+      continue;
+    }
+    // массивы не мержим поэлементно — только вставка целиком, если секции ещё нет
+    if (Array.isArray(defaults)) continue;
 
-  // --- Настройки: миграция существующей БД ---
-  // 1) tech — доложить недостающие поля (smtp, telegram, seo, ...)
-  const techRow = await db.query('SELECT setting_value FROM settings WHERE setting_key=?', ['tech']);
-  if (techRow.length) {
     let cur = {};
-    try { cur = JSON.parse(techRow[0].setting_value || '{}'); } catch { cur = {}; }
+    try { cur = JSON.parse(row[0].setting_value || '{}'); } catch { cur = {}; }
     let touched = false;
-    for (const [k, v] of Object.entries(SETTINGS.tech)) {
-      if (cur[k] === undefined) { cur[k] = v; touched = true; }
-    }
+    const merge = (target, source) => {
+      for (const [k, v] of Object.entries(source)) {
+        if (target[k] === undefined) { target[k] = v; touched = true; }
+        else if (v && typeof v === 'object' && !Array.isArray(v) && target[k] && typeof target[k] === 'object') {
+          merge(target[k], v);
+        }
+      }
+    };
+    merge(cur, defaults);
     if (touched) {
-      await db.query('UPDATE settings SET setting_value=? WHERE setting_key=?', [JSON.stringify(cur), 'tech']);
-      console.log('[seed] tech: merged missing fields');
+      await db.query('UPDATE settings SET setting_value=? WHERE setting_key=?',
+        [JSON.stringify(cur), key]);
+      console.log(`[seed] ${key}: merged missing fields`);
     }
   }
 
-  // 2) homeSections — вставить, если нет
-  const hsRow = await db.query('SELECT 1 FROM settings WHERE setting_key=?', ['homeSections']);
-  if (!hsRow.length) {
-    await db.query('INSERT INTO settings (setting_key,setting_value) VALUES (?,?)',
-      ['homeSections', JSON.stringify(SETTINGS.homeSections)]);
-    console.log('[seed] homeSections: inserted');
-  }
-
-  // 3) permissions (старый ключ настроек) — удалить
+  // permissions (старый ключ настроек) — удалить
   await db.query('DELETE FROM settings WHERE setting_key=?', ['permissions']);
 
   // --- Роли ---
