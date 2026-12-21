@@ -28,10 +28,8 @@ function pick(b) {
  }
   if (Array.isArray(b.specs)) o.specs = JSON.stringify(b.specs);
   else if (typeof b.specs === 'string') o.specs = JSON.stringify(b.specs.split(',').map(x => x.trim()).filter(Boolean));
-  if (Array.isArray(b.gallery)) o.gallery = JSON.stringify(b.gallery);
-  if ('description' in b) o.description = sanitize(b.description);
+   if (Array.isArray(b.gallery)) o.gallery = JSON.stringify(b.gallery);
   return o;
-}
 
 // --- Список (админка) ---
 r.get('/', authenticate, requirePermission('products.view'), async (req, res) => {
@@ -128,8 +126,7 @@ r.post('/reorder', authenticate, requirePermission('products.reorder'), async (r
 });
 
 // --- Импорт ---
-r.post('/import', authenticate, requirePermission('products.import'),
-  express.json({ limit: '10mb' }), async (req, res) => {
+r.post('/import', authenticate, requirePermission('products.import'), async (req, res) => {
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
   if (!items.length) return res.status(400).json({ error: 'items пуст' });
 
@@ -138,8 +135,8 @@ r.post('/import', authenticate, requirePermission('products.import'),
     for (const it of items) {
       if (!it.title) continue;
       if (it.id) {
-        const ex = await c.query('SELECT id FROM products WHERE id=?', [it.id]);
-        if (ex.length) {
+        const [exRows] = await c.query('SELECT id FROM products WHERE id=?', [it.id]);
+        if (exRows.length) {
           await c.query(
             'UPDATE products SET title=?, category_id=?, price=?, unit=?, roll=?, density=?, width=?, in_stock=?, status=? WHERE id=?',
             [it.title, it.category_id, it.price ?? null, it.unit ?? 'рулон', it.roll, it.density, it.width,
@@ -150,11 +147,37 @@ r.post('/import', authenticate, requirePermission('products.import'),
         }
       }
       const id = it.id || ('p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      const slug = await uniqueSlug('products', it.title);
+      // уникальный slug в рамках транзакции (c.query, не db.query)
+      let root = slugify(it.title) || 'item';
+      let slug = root, n = 1;
+      while (true) {
+        const [r] = await c.query('SELECT 1 FROM products WHERE slug=?', [slug]);
+        if (!r.length) break;
+        slug = root + '-' + (++n);
+      }
+      const cols = ['id','title','category_id','price','unit','roll','density','width','badge',
+        'specs','description','image','image_alt','art','in_stock','recommended',
+        'slug','sku','status','seo_title','seo_description','gallery','sort_order'];
+      const specsVal = it.specs
+        ? (typeof it.specs === 'string'
+            ? JSON.stringify(it.specs.split(',').map(x => x.trim()).filter(Boolean))
+            : JSON.stringify(it.specs))
+        : null;
+      const vals = [
+        id, it.title, it.category_id, it.price ?? null, it.unit ?? 'рулон',
+        it.roll ?? null, it.density ?? null, it.width ?? null, it.badge ?? null,
+        specsVal,
+        it.description ? sanitize(it.description) : null,
+        it.image ?? null, it.image_alt ?? null, it.art ?? 'whiteFold',
+        it.in_stock ? 1 : 0, it.recommended ? 1 : 0,
+        slug, it.sku ?? slug.toUpperCase().slice(0, 64),
+        it.status || 'draft', it.seo_title ?? null, it.seo_description ?? null,
+        it.gallery ? JSON.stringify(it.gallery) : null,
+        999 + created
+      ];
       await c.query(
-        'INSERT INTO products (id,title,category_id,price,unit,roll,density,width,slug,status,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        [id, it.title, it.category_id, it.price ?? null, it.unit ?? 'рулон', it.roll, it.density, it.width,
-         slug, it.status || 'draft', 999]
+        `INSERT INTO products (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
+        vals
       );
       created++;
     }
@@ -189,11 +212,15 @@ r.put('/:id', authenticate, requirePermission('products.edit'), async (req, res)
   const src = rows[0];
 
   const d = pick(req.body || {});
+  if (d.title !== undefined && !String(d.title).trim()) {
+    return res.status(400).json({ error: 'Название обязательно' });
+  }
+  // пустой slug не должен затирать существующий
+  if (d.slug === '') delete d.slug;
   // Если поменялся title и slug не передан — перегенерировать slug
   if (d.title && d.title !== src.title && !d.slug) {
     d.slug = await uniqueSlug('products', d.title, req.params.id);
   }
-  
   if (d.slug) d.slug = await uniqueSlug('products', d.slug, req.params.id);
   const cols = Object.keys(d);
   if (!cols.length) return res.status(400).json({ error: 'Нет полей' });
