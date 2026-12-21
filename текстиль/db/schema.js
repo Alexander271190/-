@@ -165,6 +165,7 @@ async function migrate() {
   await addColumn('users', 'last_ip', 'VARCHAR(64) NULL');
   await addColumn('users', 'token_version', 'INT NOT NULL DEFAULT 0');
   await addColumn('users', 'role_id', 'INT NULL');
+  try { await db.query("ALTER TABLE users MODIFY role VARCHAR(64) NOT NULL DEFAULT 'admin'"); } catch {}
   // products
   await addColumn('products', 'slug', 'VARCHAR(160) NULL');
   await addColumn('products', 'sku', 'VARCHAR(64) NULL');
