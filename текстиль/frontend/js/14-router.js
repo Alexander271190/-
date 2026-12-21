@@ -10,6 +10,7 @@ window.renderRoute = async function(){
     await _renderRouteInner();
   } finally {
     updateActiveSubnav();
+    renderNotices();
   }
 };
 
