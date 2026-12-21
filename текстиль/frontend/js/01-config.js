@@ -2,6 +2,7 @@ window.ADMIN_SECTIONS = [
   { id:'products',   label:'Товары',       icon:'📦', perm:'products.view' },
   { id:'categories', label:'Категории',    icon:'🏷️', perm:'categories.edit' },
   { id:'slider',     label:'Слайдер',      icon:'🖼️', perm:'slider.edit' },
+  { id:'notices',    label:'Плашки',       icon:'📢', perm:'content.edit' },
   { id:'content',    label:'Контент',      icon:'✏️', perm:'content.edit' },
   { id:'orders',     label:'Заявки',       icon:'📋', perm:'orders.view' },
   { id:'pages',      label:'Страницы',     icon:'📄', perm:'pages.edit' },
