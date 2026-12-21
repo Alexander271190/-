@@ -17,7 +17,7 @@
       <div id="authArea" style="display:flex;align-items:center;gap:12px;"></div></div>
   </div></div>
 
-  <div class="rate-notice" id="siteRateNotice"><div class="container"><div id="rnHtml"></div><span id="rnRight"></span></div></div>
+  <div class="notices" data-slot="topbar-bottom"></div>
 
   <header class="header" id="siteHeader"><div class="container header-inner">
     <a href="/" data-link class="logo">
@@ -40,7 +40,9 @@
     <a href="/p/delivery" data-link data-subnav="/p/delivery">Условия доставки</a>
     <a href="/p/offer" data-link data-subnav="/p/offer">Оплата и НДС</a>
     <a href="/p/privacy" data-link data-subnav="/p/privacy">Политика ПДн</a>
-  </div></nav>
+  </div>
+  </nav>
+  <div class="notices" data-slot="header-bottom"></div>
 
   <section class="top-slider-wrap" id="topSliderWrap"><div class="top-slider" id="topSlider">
     <div class="slider-track" id="sliderTrack"></div>
@@ -96,7 +98,7 @@
   <section id="staticPageView"></section>
 
   <section class="b2b-strip" id="b2bStrip"><div class="container b2b-grid" id="b2bGrid"></div></section>
-
+  <div class="notices" data-slot="footer-top"></div>
   <footer class="footer" id="siteFooter"><div class="container">
     <div class="footer-grid">
       <div>
@@ -180,6 +182,7 @@
   <script defer src="/js/18-admin-pages.js"></script>
   <script defer src="/js/19-admin-roles.js"></script>
   <script defer src="/js/20-admin-backup.js"></script>
+  <script defer src="/js/21-admin-notices.js"></script>
 
 </body>
 </html>
