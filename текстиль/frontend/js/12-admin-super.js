@@ -130,6 +130,7 @@ function renderTechSection(){
 async function saveTechSettings(e){
   e.preventDefault();
   const tech = {
+    ...TECH(),   // merge с текущим, чтобы не потерять smtp/telegram/seo/logoUrl/faviconUrl и т.д.
     siteTitle: $('#tSiteTitle').value.trim(), metaDescription: $('#tMetaDescription').value.trim(),
     customCss: $('#tCustomCss').value, analyticsCode: $('#tAnalyticsCode').value,
     maintenanceMode: $('#tMaintenanceMode').checked, maintenanceText: $('#tMaintenanceText').value.trim(),
@@ -138,6 +139,7 @@ async function saveTechSettings(e){
   };
   try{ await api.request('/settings','PUT',{ tech }); await refreshAll(false); showToast('Сохранено'); } catch(err){ showToast(err.message); }
 }
+
 
 /* Пользователи */
 async function renderUsersSection(){
