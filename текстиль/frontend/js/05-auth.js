@@ -21,10 +21,11 @@ window.openLoginModal = function(){
       <div class="form-error" id="loginError"></div>
       <div class="modal-actions"><button type="button" class="btn-admin-outline" onclick="closeAdminModal()">Отмена</button><button type="submit" class="btn-admin-primary">Войти</button></div>
     </form>
-    <div class="form-hint">Демо: <strong>super / super123</strong> — суперадмин, <strong>admin / admin123</strong> — администратор.</div>`;
+  `;  
   $('#adminModalOverlay').classList.add('open');
   setTimeout(()=>$('#loginUser')?.focus(), 60);
 };
+
 window.doLogin = async function(e){
   e.preventDefault();
   const login = ($('#loginUser')?.value||'').trim().toLowerCase();
@@ -32,10 +33,12 @@ window.doLogin = async function(e){
   try {
     const r = await api.request('/auth/login', 'POST', { login, password: pass });
     api.setToken(r.token); state.user = r.user; state.permissions = r.permissions;
-    closeAdminModal(); renderAuthArea(); openAdmin(); showToast('Добро пожаловать, ' + r.user.name);
+    closeAdminModal(); renderAuthArea(); openAdmin(); applyTechSettings(); showToast('Добро пожаловать, ' + r.user.name);
   } catch (err) { const eEl = $('#loginError'); if(eEl) eEl.textContent = err.message; }
 };
+
 window.logout = function(){
   api.setToken(''); state.user = null; state.permissions = null;
-  closeAdmin(); renderAuthArea(); showToast('Вы вышли из панели управления');
+  closeAdmin(); renderAuthArea(); applyTechSettings(); showToast('Вы вышли из панели управления');
 };
+
