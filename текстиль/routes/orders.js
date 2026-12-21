@@ -5,6 +5,11 @@ const { logAction } = require('../utils/audit');
 const { notifyNewOrder } = require('../services/notify');
 const r = express.Router();
 
+// Безопасный парсинг корзины: битый JSON в заявке не должен ронять список или просмотр
+function safeItems(row) {
+  try { return JSON.parse(row.items || '[]'); } catch { return []; }
+}
+
 // POST / — публичное оформление заявки (без authenticate — намеренно)
 r.post('/', async (req, res) => {
   const { company='', contact, phone='', email='', delivery='', items } = req.body || {};
@@ -23,7 +28,7 @@ r.post('/', async (req, res) => {
     `SELECT id,title,price,unit FROM products WHERE id IN (${ids.map(() => '?').join(',')})`, ids
   ) : [];
   const byId = Object.fromEntries(rows.map(p => [p.id, p]));
-  const safeItems = [];
+  const safeItemsArr = [];
   let total = 0;
   for (const it of items) {
     const p = byId[it.id];
@@ -31,16 +36,16 @@ r.post('/', async (req, res) => {
     const qty = Math.max(1, Number(it.qty) || 1);
     const price = p.price == null ? null : Number(p.price);
     if (price !== null) total += price * qty;
-    safeItems.push({ id: p.id, title: p.title, unit: p.unit, qty, price });
+    safeItemsArr.push({ id: p.id, title: p.title, unit: p.unit, qty, price });
   }
-  if (!safeItems.length) return res.status(400).json({ error: 'Все позиции не найдены' });
+  if (!safeItemsArr.length) return res.status(400).json({ error: 'Все позиции не найдены' });
 
   const num = 'TT-' + Date.now().toString(36).toUpperCase();
   const ins = await db.query(
     'INSERT INTO orders (order_num,company,contact,phone,email,delivery,items,total,status) VALUES (?,?,?,?,?,?,?,?,?)',
-    [num, company, contact, phone, email, delivery, JSON.stringify(safeItems), total, 'new']
+    [num, company, contact, phone, email, delivery, JSON.stringify(safeItemsArr), total, 'new']
   );
-  notifyNewOrder({ id: ins.insertId, order_num: num, company, contact, phone, email, delivery, items: safeItems, total })
+  notifyNewOrder({ id: ins.insertId, order_num: num, company, contact, phone, email, delivery, items: safeItemsArr, total })
     .catch(e => console.error('notify', e.message));
   res.json({ order_num: num });
 });
@@ -57,7 +62,7 @@ r.get('/', authenticate, requirePermission('orders.view'), async (req, res) => {
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
   const rows = await db.query(`SELECT * FROM orders ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
     [...params, lim, (p - 1) * lim]);
-  res.json(rows.map(row => ({ ...row, items: JSON.parse(row.items || '[]') })));
+  res.json(rows.map(row => ({ ...row, items: safeItems(row) })));
 });
 
 // ВАЖНО: /export.csv объявлен ДО /:id — иначе Express съест его как :id
@@ -77,7 +82,7 @@ r.get('/export.csv', authenticate, requirePermission('orders.export'), async (re
 r.get('/:id', authenticate, requirePermission('orders.view'), async (req, res) => {
   const rows = await db.query('SELECT * FROM orders WHERE id=?', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Не найдена' });
-  res.json({ ...rows[0], items: JSON.parse(rows[0].items || '[]') });
+  res.json({ ...rows[0], items: safeItems(rows[0]) });
 });
 
 r.patch('/:id/status', authenticate, requirePermission('orders.edit'), async (req, res) => {
