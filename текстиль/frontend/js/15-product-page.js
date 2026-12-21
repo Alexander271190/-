@@ -48,7 +48,7 @@ async function renderProductPage(slug){
         </div>
         <div class="pp-description">
           <h2>Описание</h2>
-          <p>${esc(p.description || 'Описание не заполнено')}</p>
+          <div class="pp-description-content">${p.description || '<p>Описание не заполнено</p>'}</div>
         </div>
         ${data.related?.length ? `
           <div class="pp-related">
