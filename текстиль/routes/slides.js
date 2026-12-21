@@ -59,8 +59,8 @@ r.put('/:id', requirePermission(SLIDER_PERM), async (req, res) => {
       body.cta2_text ?? s.cta2_text,
       body.cta2_action ?? s.cta2_action,
       body.image_alt ?? s.image_alt,
-      body.start_at || null,
-      body.end_at || null,
+      body.start_at ?? s.start_at,
+      body.end_at ?? s.end_at,
       req.params.id
     ]
   );
