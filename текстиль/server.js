@@ -90,6 +90,7 @@ app.get('*', (req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Файл слишком большой' });
   console.error('ERR', err);
   res.status(err.status || 500).json({ error: err.message || 'Server error' });
 });
