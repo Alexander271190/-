@@ -260,6 +260,19 @@ for (const p of noSlug) {
   await db.query('UPDATE products SET slug=?, sku=? WHERE id=?',
     [slug, slug.toUpperCase().slice(0,64), p.id]);
 }
+
+const noticesCount = await db.query('SELECT COUNT(*) c FROM notices');
+if (Number(noticesCount[0].c) === 0) {
+  await db.query(
+    `INSERT INTO notices (id,title,text,right_text,slot,pages,bg_color,text_color,border_color,font_weight,font_size,enabled,sort_order)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ['n_default_1', 'Актуальные цены',
+     'в связи с курсовой волатильностью цены на рулоны и опт уточняйте по телефону',
+     'Отгрузка от 1 рулона • Безнал / НДС / Отсрочка',
+     'topbar-bottom', 'all', '#fff8e6', '#6b4e00', '#f3dfb0', '500', 13, 1, 1]
+  );
+  console.log('[seed] default notice created');
+}
   console.log('[seed] done');
 }
 
