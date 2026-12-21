@@ -21,6 +21,20 @@ const UPLOAD_DIR = path.join(__dirname, 'frontend/uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/vendor/quill', express.static(path.join(__dirname, 'node_modules', 'quill', 'dist')));
+
+// Главная: SSR-мета из настроек. Объявлена ДО express.static — иначе static перехватит / и отдаст index.html как есть
+app.get('/', async (req, res, next) => {
+  try {
+    const rows = await db.query("SELECT setting_value FROM settings WHERE setting_key='tech'");
+    const t = JSON.parse(rows[0]?.setting_value || '{}');
+    return renderWithMeta(res, 200, {
+      title: t.siteTitle || 'ТехТекстиль',
+      description: t.metaDescription || '',
+      canonical: `${process.env.APP_URL || ''}/`
+    });
+  } catch (e) { next(); }
+});
+
 app.use(express.static(path.join(__dirname, 'frontend')));
 
 ['auth','bootstrap','products','categories','slides','settings','users','orders',
