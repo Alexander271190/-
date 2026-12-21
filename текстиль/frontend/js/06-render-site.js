@@ -1,9 +1,9 @@
 window.renderSite = function(){
   const g=G(), c=C(), v=V(), t=TECH();
   applyTheme(); applyCardSettings();
+  renderNotices();
 
   $('#siteTopbar').style.display = v.topbar !== false ? '' : 'none';
-  $('#siteRateNotice').style.display = v.rateNotice !== false ? '' : 'none';
   $('#siteSubnav').style.display = v.subnav !== false ? '' : 'none';
   $('#heroSection').style.display = v.hero !== false ? '' : 'none';
   $('#b2bStrip').style.display = v.b2b !== false ? '' : 'none';
@@ -69,4 +69,46 @@ function renderRecommended(){
   if(!list.length) list = state.products.slice(0, cnt);
   list = list.slice(0, cnt);
   grid.innerHTML = list.map(renderProductCard).join('');
+}
+
+function currentPageType(){
+  if (document.body.classList.contains('view-product')) return 'product';
+  if (document.body.classList.contains('view-page')) return 'page';
+  if (document.body.classList.contains('view-catalog')) return 'catalog';
+  return 'home';
+}
+
+function renderNotices(){
+  // Очистить все слоты
+  $$('.notices').forEach(el => el.innerHTML = '');
+  const pageType = currentPageType();
+  const now = Date.now();
+  const list = (state.notices || []).filter(n => {
+    if (!n.enabled) return false;
+    if (n.starts_at && new Date(n.starts_at).getTime() > now) return false;
+    if (n.ends_at && new Date(n.ends_at).getTime() < now) return false;
+    const pages = String(n.pages || 'all').split(',').map(s => s.trim()).filter(Boolean);
+    return pages.includes('all') || pages.includes(pageType);
+  });
+  list.forEach(n => {
+    const slot = document.querySelector(`.notices[data-slot="${n.slot}"]`);
+    if (!slot) return;
+    const styles = [];
+    styles.push(`background:${n.bg_color || '#fff8e6'}`);
+    styles.push(`color:${n.text_color || '#6b4e00'}`);
+    if (n.border_color) styles.push(`border-bottom:1px solid ${n.border_color}`);
+    if (n.font_weight) styles.push(`font-weight:${n.font_weight}`);
+    if (n.font_size) styles.push(`font-size:${Number(n.font_size)||13}px`);
+    const linkHtml = n.link_text && n.link_url
+      ? ` <a href="${esc(n.link_url)}">${esc(n.link_text)}</a>` : '';
+    const titleHtml = n.title ? `<strong>${esc(n.title)}</strong> ` : '';
+    const el = document.createElement('div');
+    el.className = 'notice';
+    el.setAttribute('style', styles.join(';'));
+    el.innerHTML = `<div class="notice-inner">
+      <div class="notice-text">${titleHtml}${esc(n.text)}${linkHtml}</div>
+      ${n.right_text ? `<div class="notice-right">${esc(n.right_text)}</div>` : ''}
+    </div>`;
+    slot.appendChild(el);
+  });
 }
