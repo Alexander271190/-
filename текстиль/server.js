@@ -20,6 +20,7 @@ app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 const UPLOAD_DIR = path.join(__dirname, 'frontend/uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 app.use('/uploads', express.static(UPLOAD_DIR));
+app.use('/vendor/quill', express.static(path.join(__dirname, 'node_modules', 'quill', 'dist')));
 app.use(express.static(path.join(__dirname, 'frontend')));
 
 ['auth','bootstrap','products','categories','slides','settings','users','orders',
