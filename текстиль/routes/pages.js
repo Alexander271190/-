@@ -4,6 +4,7 @@ const { authenticate, requirePermission } = require('../middleware/auth');
 const { slugify, uniqueSlug } = require('../utils/slug');
 const { logAction } = require('../utils/audit');
 const r = express.Router();
+const sanitize = require('../utils/sanitizeHtml');
 
 // Слаги, которые нельзя занимать страницами — они заняты системой
 const RESERVED = ['api', 'admin', 'uploads', 'assets', 'tovar', 'katalog', 'p', 'cart', 'order'];
@@ -38,10 +39,11 @@ r.post('/', authenticate, requirePermission('pages.edit'), async (req, res, next
     if (!title) return res.status(400).json({ error: 'Заголовок обязателен' });
     const s = await uniqueSlug('pages', slug || title);
     checkReserved(s);
+    const cleanContent = sanitize(content);
     const id = 'pg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     await db.query(
       'INSERT INTO pages (id,slug,title,content,seo_title,seo_description,active,sort_order) VALUES (?,?,?,?,?,?,?,?)',
-      [id, s, title, content, seo_title, seo_description, active ? 1 : 0, Number(sort_order) || 0]
+      [id, s, title, cleanContent, seo_title, seo_description, active ? 1 : 0, Number(sort_order) || 0]
     );
     await logAction(req.user, 'Создание страницы', title, req.ip);
     res.json({ id, slug: s });
@@ -60,9 +62,10 @@ r.put('/:id', authenticate, requirePermission('pages.edit'), async (req, res, ne
       checkReserved(u);
       newSlug = u;
     }
+    const cleanContent = content === undefined ? p.content : sanitize(content);
     await db.query(
       'UPDATE pages SET title=?, content=?, slug=?, seo_title=?, seo_description=?, active=?, sort_order=? WHERE id=?',
-      [title ?? p.title, content ?? p.content, newSlug, seo_title ?? p.seo_title,
+      [title ?? p.title, cleanContent, newSlug, seo_title ?? p.seo_title,
        seo_description ?? p.seo_description,
        active === undefined ? p.active : (active ? 1 : 0),
        sort_order ?? p.sort_order, p.id]
