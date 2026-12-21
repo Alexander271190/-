@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { getAllSettings } = require('../utils/settings-cache');
 const r = express.Router();
+const { authenticate } = require('../middleware/auth');
 
 const sp = s => {
   if (Array.isArray(s)) return s;
@@ -10,7 +11,7 @@ const sp = s => {
 };
 
 // --- Админский bootstrap (полные настройки, все сущности) ---
-r.get('/', async (req, res) => {
+r.get('/', authenticate, async (req, res) => {
   const [settings, cats, prods, slides, pages] = await Promise.all([
     getAllSettings(),
     db.query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC'),
@@ -19,8 +20,17 @@ r.get('/', async (req, res) => {
     db.query('SELECT * FROM pages ORDER BY sort_order ASC, title ASC')
   ]);
 
+  // Отсечь секреты для не-суперадмина
+  let outSettings = settings;
+  if (req.user.role !== 'superadmin') {
+    const tech = { ...(settings.tech || {}) };
+    delete tech.smtp;
+    delete tech.telegram;
+    outSettings = { ...settings, tech };
+  }
+
   res.json({
-    settings,
+    settings: outSettings,
     categories: cats,
     products: prods.map(p => ({
       ...p,
@@ -34,6 +44,7 @@ r.get('/', async (req, res) => {
     pages
   });
 });
+
 
 // --- Публичный bootstrap (витрина) ---
 r.get('/public', async (req, res) => {
