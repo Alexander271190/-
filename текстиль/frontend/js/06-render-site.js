@@ -16,10 +16,8 @@ window.renderSite = function(){
   $('#tbEmail').textContent = '✉ ' + (g.email||''); $('#tbEmail').href = 'mailto:' + (g.email||'');
   $('#tbPriceLink').textContent = '⬇ ' + (g.priceListLabel||'Скачать прайс-лист');
 
-  $('#rnHtml').innerHTML = `<strong>Актуальные цены:</strong> ${esc(c.rateNotice||'')} <a href="${esc(telHref(g.phone))}" style="font-weight:700;text-decoration:underline;color:#4a3500;">${esc(g.phone||'')}</a>`;
-  $('#rnRight').textContent = c.rateNoticeRight||'';
-
   $('#headerBrand').textContent = g.brandName||''; $('#headerDomain').textContent = g.domain||'';
+
   $('#catalogBtnCount').textContent = state.products.length;
   $('#headerPhone').textContent = g.phone||''; $('#headerPhone').href = telHref(g.phone);
   $('#headerPhoneSub').textContent = g.phone2 ? `${g.phone2} • опт и розница` : 'опт и розница';
