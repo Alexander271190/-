@@ -58,6 +58,10 @@ r.put('/:id', authenticate, requirePermission('categories.edit'), async (req, re
   const cat = rows[0];
   const body = req.body || {};
 
+  // пустой slug не затирает существующий (единый подход с products.js) —
+  // и при этом позволяет сработать перегенерации при переименовании
+  if (body.slug !== undefined && !String(body.slug).trim()) delete body.slug;
+
   const F = ['name','slug','seo_title','seo_description','description','parent_id','icon','enabled','sort_order'];
   const sets = [], vals = [];
   let newSlug = null;
@@ -69,7 +73,10 @@ r.put('/:id', authenticate, requirePermission('categories.edit'), async (req, re
       if (!v) return res.status(400).json({ error: 'Название обязательно' });
       sets.push('name=?'); vals.push(v);
     } else if (k === 'slug') {
-      sets.push('slug=?'); vals.push(String(body.slug).trim());
+      const v = String(body.slug || '').trim();
+      if (!v) continue; // страховка: ключ уже вычищен, но на всякий случай не пишем пустоту
+      newSlug = v !== cat.slug ? await uniqueSlug('categories', v, req.params.id) : cat.slug;
+      sets.push('slug=?'); vals.push(newSlug);
     } else if (k === 'enabled') {
       sets.push('enabled=?'); vals.push(body.enabled ? 1 : 0);
     } else if (k === 'parent_id') {
@@ -91,8 +98,9 @@ r.put('/:id', authenticate, requirePermission('categories.edit'), async (req, re
   vals.push(req.params.id);
   await db.query(`UPDATE categories SET ${sets.join(', ')} WHERE id=?`, vals);
   await logAction(req.user, 'Изменение категории', body.name || cat.name, req.ip);
-  res.json({ ok: true, slug: newSlug || body.slug || cat.slug });
+  res.json({ ok: true, slug: newSlug || cat.slug });
 });
+
 
 // PUT /:id/enabled — видимость
 r.put('/:id/enabled', authenticate, requirePermission('categories.edit'), async (req, res) => {
