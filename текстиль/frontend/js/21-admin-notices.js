@@ -14,6 +14,11 @@ const NOTICE_PRESETS = {
   success: { bg:'#e8f5e9', text:'#2d6a4f', border:'#a5d6a7' },
 };
 
+// datetime-local -> 'YYYY-MM-DD HH:MM:SS' для MySQL
+const toSql = v => v ? v.replace('T', ' ') + ':00' : null;
+// из БД ('2026-12-21 15:00:00') -> формат datetime-local
+const toLocal = v => v ? String(v).replace(' ', 'T').slice(0, 16) : '';
+
 function renderNoticesSection(){
   $('#adminContent').innerHTML = `
     <div class="admin-toolbar">
@@ -62,7 +67,6 @@ function renderNoticesList(){
 
 function openNoticeEditor(id){
   const n = id ? (state.notices || []).find(x => x.id === id) : null;
-  const v = (x, def) => x === undefined || x === null ? def : x;
   const opt = (val, cur, label) => `<option value="${esc(val)}" ${String(cur)===String(val)?'selected':''}>${label||esc(val)}</option>`;
   openAdminModal(`
     <button onclick="closeAdminModal()" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:18px;color:var(--text-muted);">×</button>
@@ -136,8 +140,8 @@ function openNoticeEditor(id){
       <div class="admin-card">
         <h4 style="font-size:14px;color:var(--green-900);margin-bottom:10px;">Период показа (необязательно)</h4>
         <div class="form-grid">
-          <label class="form-field">С<input type="datetime-local" id="nStartsAt" value="${n?.starts_at ? String(n.starts_at).slice(0,16) : ''}"></label>
-          <label class="form-field">По<input type="datetime-local" id="nEndsAt" value="${n?.ends_at ? String(n.ends_at).slice(0,16) : ''}"></label>
+          <label class="form-field">С<input type="datetime-local" id="nStartsAt" value="${toLocal(n?.starts_at)}"></label>
+          <label class="form-field">По<input type="datetime-local" id="nEndsAt" value="${toLocal(n?.ends_at)}"></label>
         </div>
       </div>
 
@@ -155,7 +159,6 @@ function openNoticeEditor(id){
     </form>
   `);
 
-  // Обновление превью на любое изменение в форме
   requestAnimationFrame(() => {
     const form = $('#adminModalBox form');
     if (form) form.addEventListener('input', updateNoticePreview);
@@ -210,8 +213,8 @@ async function saveNotice(e, id){
     link_text: ($('#nLinkText')?.value || '').trim() || null,
     link_url: ($('#nLinkUrl')?.value || '').trim() || null,
     enabled: $('#nEnabled').checked,
-    starts_at: $('#nStartsAt')?.value || null,
-    ends_at: $('#nEndsAt')?.value || null,
+    starts_at: toSql($('#nStartsAt')?.value),
+    ends_at: toSql($('#nEndsAt')?.value),
   };
   try {
     if (id) await api.request('/notices/' + id, 'PUT', data);
