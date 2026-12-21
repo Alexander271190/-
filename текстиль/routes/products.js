@@ -1,3 +1,4 @@
+const sanitize = require('../utils/sanitizeHtml');
 const express = require('express');
 const db = require('../db');
 const { authenticate, requirePermission } = require('../middleware/auth');
@@ -19,11 +20,16 @@ const F = [
 ];
 
 function pick(b) {
-  const o = {};
-  for (const k of F) if (k in b) o[k] = b[k];
+ const o = {};
+ for (const k of F) {
+   if (!(k in b)) continue;
+   if (k === 'description') { o.description = sanitize(b.description); continue; }
+   o[k] = b[k];
+ }
   if (Array.isArray(b.specs)) o.specs = JSON.stringify(b.specs);
   else if (typeof b.specs === 'string') o.specs = JSON.stringify(b.specs.split(',').map(x => x.trim()).filter(Boolean));
   if (Array.isArray(b.gallery)) o.gallery = JSON.stringify(b.gallery);
+  if ('description' in b) o.description = sanitize(b.description);
   return o;
 }
 
