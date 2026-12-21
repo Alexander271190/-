@@ -7,7 +7,7 @@ async function renderPageView(slug){
     document.title = p.seo_title || p.title;
     box.innerHTML = `<div class="container"><article class="static-article">
       <h1>${esc(p.title)}</h1>
-      <div class="static-content">${renderMarkdownLite(p.content || '')}</div>
+      <div class="static-content">${p.content || ''}</div>
     </article></div>`;
     window.scrollTo({ top: 0 });
   } catch { box.innerHTML = `<div class="container" style="padding:40px 0;text-align:center;"><h2>Страница не найдена</h2></div>`; }
