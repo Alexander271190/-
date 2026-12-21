@@ -128,6 +128,28 @@ async function initSchema() {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 
+    `CREATE TABLE IF NOT EXISTS notices (
+      id VARCHAR(64) PRIMARY KEY,
+      title VARCHAR(255) NULL,
+      text TEXT NOT NULL,
+      right_text VARCHAR(500) NULL,
+      slot VARCHAR(32) NOT NULL DEFAULT 'topbar-bottom',
+      pages VARCHAR(32) NOT NULL DEFAULT 'all',
+      bg_color VARCHAR(16) NOT NULL DEFAULT '#fff8e6',
+      text_color VARCHAR(16) NOT NULL DEFAULT '#6b4e00',
+      border_color VARCHAR(16) NULL,
+      font_weight VARCHAR(8) NOT NULL DEFAULT '500',
+      font_size INT NOT NULL DEFAULT 13,
+      link_text VARCHAR(255) NULL,
+      link_url VARCHAR(500) NULL,
+      enabled TINYINT(1) NOT NULL DEFAULT 1,
+      sort_order INT NOT NULL DEFAULT 0,
+      starts_at TIMESTAMP NULL,
+      ends_at TIMESTAMP NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+
     `CREATE TABLE IF NOT EXISTS notifications (
       id INT AUTO_INCREMENT PRIMARY KEY,
       channel VARCHAR(32) NOT NULL,
@@ -294,6 +316,24 @@ async function migrate() {
       console.log(`[migrate] content → HTML: pages=${pagesToMigrate.length}, products=${prodsToMigrate.length}`);
     }
   }
+    // Migrate content.rateNotice → notices table
+  const noticesCount = await db.query('SELECT COUNT(*) c FROM notices');
+  if (Number(noticesCount[0].c) === 0) {
+    const sRow = await db.query("SELECT setting_value FROM settings WHERE setting_key='content'");
+    let content = {};
+    if (sRow.length) { try { content = JSON.parse(sRow[0].setting_value || '{}'); } catch {} }
+    if (content.rateNotice) {
+      const id = 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      await db.query(
+        `INSERT INTO notices (id,title,text,right_text,slot,pages,bg_color,text_color,border_color,font_weight,font_size,enabled,sort_order)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [id, 'Актуальные цены', content.rateNotice, content.rateNoticeRight || null,
+         'topbar-bottom', 'all', '#fff8e6', '#6b4e00', '#f3dfb0', '500', 13, 1, 1]
+      );
+      console.log('[migrate] rateNotice → notices table');
+    }
+  }
+
 }
 
 module.exports = { initSchema, migrate };
