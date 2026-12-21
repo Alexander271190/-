@@ -57,10 +57,6 @@ function validate(body) {
   return o;
 }
 
-// Список — через /api/bootstrap, отдельный GET не нужен.
-// Но для формы редактирования, если не хочется тащить всё в bootstrap, можно оставить:
-// r.get('/', authenticate, requirePermission('content.edit'), ...)
-
 r.post('/', authenticate, requirePermission('content.edit'), async (req, res) => {
   try {
     const d = validate(req.body || {});
@@ -97,21 +93,28 @@ r.put('/:id', authenticate, requirePermission('content.edit'), async (req, res) 
 });
 
 r.delete('/:id', authenticate, requirePermission('content.edit'), async (req, res) => {
-  const rows = await db.query('SELECT text FROM notices WHERE id=?', [req.params.id]);
-  if (!rows.length) return res.status(404).json({ error: 'Не найдена' });
-  await db.query('DELETE FROM notices WHERE id=?', [req.params.id]);
-  await logAction(req.user, 'Удаление плашки', rows[0].text.slice(0, 60), req.ip);
-  res.json({ ok: true });
+  try {
+    const rows = await db.query('SELECT text FROM notices WHERE id=?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Не найдена' });
+    await db.query('DELETE FROM notices WHERE id=?', [req.params.id]);
+    await logAction(req.user, 'Удаление плашки', rows[0].text.slice(0, 60), req.ip);
+    res.json({ ok: true });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
 r.post('/reorder', authenticate, requirePermission('content.edit'), async (req, res) => {
-  const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
-  if (!ids.length) return res.status(400).json({ error: 'ids обязательны' });
-  for (let i = 0; i < ids.length; i++) {
-    await db.query('UPDATE notices SET sort_order=? WHERE id=?', [i + 1, ids[i]]);
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    if (!ids.length) return res.status(400).json({ error: 'ids обязательны' });
+    for (let i = 0; i < ids.length; i++) {
+      await db.query('UPDATE notices SET sort_order=? WHERE id=?', [i + 1, ids[i]]);
+    }
+    await logAction(req.user, 'Порядок плашек', `${ids.length} шт`, req.ip);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('reorder notices:', e);
+    res.status(e.status || 500).json({ error: 'Не удалось изменить порядок' });
   }
-  await logAction(req.user, 'Порядок плашек', `${ids.length} шт`, req.ip);
-  res.json({ ok: true });
 });
 
 module.exports = r;
