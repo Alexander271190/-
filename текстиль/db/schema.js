@@ -198,14 +198,13 @@ async function migrate() {
   // audit_log
   await addColumn('audit_log', 'ip', 'VARCHAR(64) NULL');
 
-    // уникальные индексы (проверить существование)
+  // уникальные индексы (проверить существование)
   try { await db.query('CREATE UNIQUE INDEX idx_products_slug ON products (slug)'); } catch {}
   try { await db.query('CREATE UNIQUE INDEX idx_categories_slug ON categories (slug)'); } catch {}
 
   // Одноразовая авто-миграция: сброс «старых» slug'ов (p1-abc) в NULL,
   // чтобы seed.js на этом же старте перегенерировал их из title.
-  // Защищено флагом в settings — срабатывает один раз.
-    const migDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_slug_v2'");
+  const migDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_slug_v2'");
   if (!migDone.length) {
     const res = await db.query(
       "UPDATE products SET slug=NULL WHERE slug IS NULL OR slug REGEXP '^p[0-9]+-'"
@@ -229,6 +228,70 @@ async function migrate() {
       "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_cat_slug_v1','1')"
     );
     console.log(`[migrate] category slugs populated: ${noSlug.length}`);
+  }
+
+  // Одноразовая миграция: markdown-lite → HTML + sanitize для pages.content и products.description.
+  // Запускается только если есть контент, который выглядит как markdown (не содержит '<').
+  // На свежей БД (таблицы пустые) флаг НЕ ставится — миграция сработает на следующем старте,
+  // после того как seed заполнит таблицы. Это даёт 2-boot для свежей БД, но исключает
+  // «пропуск» контента, вставленного seed'ом в markdown.
+  const migContentDone = await db.query("SELECT 1 FROM settings WHERE setting_key='_migration_content_html_v1'");
+  if (!migContentDone.length) {
+    const sanitize = require('../utils/sanitizeHtml');
+
+    const mdToHtml = (s) => {
+      const esc = String(s || '').replace(/[&<>"']/g, c =>
+        ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])
+      );
+      return esc
+        .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+        .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\[(.+?)\]\(([^)\s]+)\)/g, (_, t, u) => /^\s*javascript:/i.test(u) ? t : `<a href="${u}">${t}</a>`)
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/^/, '<p>') + '</p>';
+    };
+
+    const pagesToMigrate = await db.query(
+      "SELECT id, content FROM pages WHERE content IS NOT NULL AND content <> '' AND content NOT LIKE '%<%'"
+    );
+    const prodsToMigrate = await db.query(
+      "SELECT id, description FROM products WHERE description IS NOT NULL AND description <> '' AND description NOT LIKE '%<%'"
+    );
+
+    if (pagesToMigrate.length === 0 && prodsToMigrate.length === 0) {
+      // Ничего не мигрируем. Проверим, есть ли вообще данные — если таблицы пустые, ждём seed.
+      const [pCountRow] = await db.query('SELECT COUNT(*) c FROM pages');
+      const [prCountRow] = await db.query('SELECT COUNT(*) c FROM products');
+      const pCount = Number(pCountRow.c);
+      const prCount = Number(prCountRow.c);
+      if (pCount === 0 && prCount === 0) {
+        console.log('[migrate] content migration: empty tables (fresh DB?), deferring to next boot');
+      } else {
+        // Данные есть, но все уже HTML — можно пометить как done
+        await db.query(
+          "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_content_html_v1','1')"
+        );
+        console.log('[migrate] content migration: already HTML, marked done');
+      }
+    } else {
+      for (const p of pagesToMigrate) {
+        const html = sanitize(mdToHtml(p.content));
+        await db.query('UPDATE pages SET content=? WHERE id=?', [html, p.id]);
+      }
+      for (const pr of prodsToMigrate) {
+        const html = sanitize(
+          '<p>' + String(pr.description).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</p>'
+        );
+        await db.query('UPDATE products SET description=? WHERE id=?', [html, pr.id]);
+      }
+      await db.query(
+        "INSERT IGNORE INTO settings (setting_key,setting_value) VALUES ('_migration_content_html_v1','1')"
+      );
+      console.log(`[migrate] content → HTML: pages=${pagesToMigrate.length}, products=${prodsToMigrate.length}`);
+    }
   }
 }
 
